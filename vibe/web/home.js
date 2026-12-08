@@ -1,6 +1,6 @@
 import { decodePlusCodeArea, encodePlusCode, normalizePlusCode } from './food/plus-code.js';
 import { containsNsec, decodeGeohash, getPlusCodePrefixTags } from './food/food-event.js';
-import { connection, disconnectMembers, MEMBERS, PUBLIC, signer } from './home-relay.js';
+import { connection, currentProvider, disconnectMembers, MEMBERS, PUBLIC, signer } from './home-relay.js';
 
 const $ = (id) => document.getElementById(id);
 const now = () => Math.floor(Date.now() / 1000);
@@ -47,7 +47,7 @@ window.addEventListener('focus', async () => {
   const identity = member;
   if (!identity) return;
   try {
-    const key = await window.nostr?.getPublicKey();
+    const key = await currentProvider()?.getPublicKey();
     if (member === identity && key !== identity.key) clearMemberState();
   } catch {
     if (member === identity) clearMemberState();

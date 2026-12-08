@@ -71,9 +71,9 @@
           aria-haspopup="dialog"
           aria-controls="nip7-info-modal"
           aria-expanded="false"
-          aria-label="No Nostr key detected. About Nostr keys"
+          aria-label="Connect Nostr signer"
           hidden
-        ><strong>no nostr key detected</strong><span class="status-pill-info" aria-hidden="true">i</span></button>
+        ><strong>Connect signer</strong><span class="status-pill-info" aria-hidden="true">i</span></button>
         <a id="trustroots-identity-status" class="status-pill identity-link" data-state="missing" hidden>Trustroots identity: <strong>not linked</strong></a>
       </section>
     </div>
@@ -188,6 +188,33 @@
       </div>
     </footer>
   </main>
+
+  <template id="remote-signer-template">
+    <section id="remote-signer">
+      <h3>Use a remote signer</h3>
+      <div data-setup>
+        <p>Approve requests in your Nostr signer app. The connection lasts until you leave or reload this page.</p>
+        <button type="button" data-start>Create connection link</button>
+        <form data-bunker>
+          <label>Or paste a link from your signer
+            <input name="bunker" placeholder="bunker://…" required autocomplete="off" spellcheck="false">
+          </label>
+          <button>Connect</button>
+        </form>
+      </div>
+      <div data-pair hidden>
+        <canvas aria-label="Scan this QR code with your signer" role="img" hidden></canvas>
+        <a data-open>Open in signer app</a>
+        <label>Connection link <input data-uri readonly></label>
+        <button type="button" data-copy>Copy link</button>
+      </div>
+      <a data-approve target="_blank" rel="noopener noreferrer" hidden>Approve in signer</a>
+      <p data-status role="status"></p>
+      <button type="button" data-cancel hidden>Cancel connection</button>
+      <button type="button" data-disconnect hidden>Disconnect remote signer</button>
+    </section>
+  </template>
+  <script type="module" src="remote-signer.js"></script>
 
   <div id="nip7-info-modal" class="info-modal" role="dialog" aria-modal="true" aria-labelledby="nip7-info-title" hidden>
     <section class="info-modal-panel" tabindex="-1">

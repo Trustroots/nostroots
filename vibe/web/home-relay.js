@@ -3,10 +3,14 @@ export const MEMBERS = 'wss://nip42.trustroots.org';
 export const PUBLIC = ['wss://relay.trustroots.org', 'wss://relay.nomadwiki.org'];
 const connections = new Map();
 
+export function currentProvider() {
+  return window.nostrootsRemoteSigner || window.nostr;
+}
+
 export async function signer() {
   if (!window.NostrTools) throw new Error('Could not load Nostr support. Reload and try again.');
-  const provider = window.nostr;
-  if (!provider?.signEvent) throw new Error('Connect a NIP-07 signer to continue.');
+  const provider = currentProvider();
+  if (!provider?.signEvent) throw new Error('Open the Nostr connection in the header to connect your signer.');
   const key = await provider.getPublicKey();
   if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Connect your Nostr key first.');
   return {
@@ -14,7 +18,7 @@ export async function signer() {
     async sign(template) {
       const event = await provider.signEvent(template);
       if (
-        window.nostr !== provider ||
+        currentProvider() !== provider ||
         event.pubkey !== key ||
         !window.NostrTools.verifyEvent(event)
       ) {

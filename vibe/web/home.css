@@ -58,3 +58,10 @@ html.is-in-nostroots-browser li:has(> #nostroots-web-card) { display: none !impo
   .header .hub-nav a { white-space: nowrap; }
   .header .identity-status { flex: 0 0 auto; max-width: 100%; }
 }
+
+#remote-signer { border-top: 1px solid var(--line); margin-top: 1rem; }
+#remote-signer form, #remote-signer label, #remote-signer input, #remote-signer canvas {
+  display: block; margin: .5rem 0;
+}
+#remote-signer input { width: 100%; padding: .4rem; }
+#remote-signer canvas { max-width: 100%; height: auto; image-rendering: pixelated; }

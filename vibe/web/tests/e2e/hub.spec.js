@@ -177,7 +177,7 @@ test.describe('Nostroots Web hub', () => {
   test('explains how to install a signer when no NIP-07 key is available', async ({ page }) => {
     await page.goto('/');
 
-    const keyStatusButton = page.getByRole('button', { name: 'No Nostr key detected. About Nostr keys' });
+    const keyStatusButton = page.getByRole('button', { name: 'Connect Nostr signer' });
     await expect(keyStatusButton).toBeVisible();
     await expect(keyStatusButton).toHaveAttribute('aria-haspopup', 'dialog');
 

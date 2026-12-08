@@ -132,6 +132,8 @@ function ensureNip7InfoModal() {
     '</div>',
     '</section>'
   ].join('');
+  var remote = document.getElementById('remote-signer-template');
+  if (remote) modal.querySelector('.info-modal-body').append(remote.content.cloneNode(true));
   return modal;
 }
 
@@ -191,6 +193,7 @@ function initNip7InfoModal() {
 
   function closeModal() {
     modal.hidden = true;
+    modal.dispatchEvent(new Event('connection-dialog-closed'));
     triggers.forEach(function (trigger) {
       trigger.setAttribute('aria-expanded', 'false');
     });
@@ -529,7 +532,7 @@ function normalizeRelayAuthTemplate(template, relayUrl) {
 }
 
 function getNip7Provider() {
-  var provider = window.nostr;
+  var provider = window.nostrootsRemoteSigner || window.nostr;
   return provider && typeof provider.getPublicKey === 'function' ? provider : null;
 }
 
@@ -544,7 +547,7 @@ async function getNip7PublicKey(provider) {
 }
 
 async function signNip7AuthEvent(template, relayUrl, publicKeyHex) {
-  var provider = window.nostr;
+  var provider = window.nostrootsRemoteSigner || window.nostr;
   if (!provider || typeof provider.signEvent !== 'function') return null;
   var authTemplate = normalizeRelayAuthTemplate(template, relayUrl);
   if (!authTemplate.pubkey) authTemplate.pubkey = publicKeyHex;
@@ -688,6 +691,11 @@ function applyKeyState(publicKeyHex) {
 function applyMissingKeyState() {
   if (activePublicKeyHex) return;
   setNip7InfoModalState('no-signer');
+  if (hubRequiresConnect) {
+    keyStatus.setAttribute('aria-label', 'Connect Nostr signer');
+    setStatus(keyStatus, '', 'Connect signer', 'pending');
+    return;
+  }
   keyStatus.setAttribute('aria-label', 'No Nostr key detected. About Nostr keys');
   setStatus(keyStatus, '', 'no nostr key detected', 'missing');
 }
@@ -781,6 +789,7 @@ async function refreshNip7Key() {
   nip7PublicKeyRequestPending = true;
   try {
     var publicKeyHex = await getNip7PublicKey(provider);
+    if (provider !== getNip7Provider()) return false;
     if (publicKeyHex) {
       await applyDetectedNip7Key(publicKeyHex);
     } else {

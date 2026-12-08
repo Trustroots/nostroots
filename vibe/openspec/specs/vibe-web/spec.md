@@ -409,3 +409,17 @@ for consistent local and CI feedback.
 - **WHEN** the change is prepared for merge
 - **THEN** the contributor SHOULD run `make test-fast` or a narrower relevant
   test command from `vibe/web`.
+
+### Requirement: Homepage remote signer
+
+The homepage MUST offer NIP-46 signing for map notes, conversations and relay authentication.
+
+#### Scenario: Connect with or without a camera
+
+- **WHEN** a member creates a connection link
+- **THEN** the homepage MUST present the same nostrconnect URI as a locally rendered QR code, an app link and copyable text
+- **AND** accept pairing only after the signer returns the pairing secret.
+- **WHEN** a member pastes a bunker URI
+- **THEN** the homepage MUST contact the signer on the supplied relays and request the member's public key.
+- **WHEN** the member disconnects or reloads
+- **THEN** the homepage MUST discard the page's client signing session.

@@ -243,3 +243,9 @@ Circle suggestions use event title, category and organizer tags. A venue whose p
 2. Run the Squatbridge workflow in `dry-run` mode. It needs no signer. For a local dry run, install the locked dependencies in `vibe/web` and run `node scripts/squatbridge/run.mjs dry-run` there. Review circle evidence and choose an upcoming occurrence with coordinates.
 3. Dispatch `pilot` with that exact occurrence's `d`. Check the signed event on both relays and inspect title, time and pin in miTi, first with default settings and then with a project relay configured. A relay acknowledgement verifies delivery only.
 4. After the pilot, set repository variable `SQUATBRIDGE_SYNC_ENABLED=true` to enable hourly publishing. Unset it to pause. The workflow serializes runs and checkpoints revision metadata and per-relay acknowledgements on the `squatbridge-state` branch. Retain the branch when disabling or redeploying. Retrying an interrupted run uses the same event IDs. Missing search results alone never trigger deletions.
+
+## Remote signing on the homepage
+
+The map and chat can ask a member’s signer to approve an event through encrypted kind 24133 messages. This keeps the member’s private key in their signer. The pairing relay carries signing requests and responses. The existing map or chat audience still determines where the signed event is published.
+
+The signer must be online and reachable through a shared relay. A QR code and its text link carry the same one-time pairing secret. A signer can also supply a bunker link with its own relay. The homepage requests the account public key after pairing because the signer's transport key can differ from the member's identity. [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md)

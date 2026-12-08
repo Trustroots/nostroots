@@ -4,12 +4,13 @@ import { connection, disconnectMembers, MEMBERS, PUBLIC, signer } from './home-r
 
 const $ = (id) => document.getElementById(id);
 const now = () => Math.floor(Date.now() / 1000);
-const rooms = {
-  hackers: 'trustroots-circle-hackers',
-  hitchhikers: 'trustroots-circle-hitchhikers',
-  radio: 'radiostr',
-  volunteering: 'trustroots-volunteering',
-};
+const rooms = new Map([
+  ['hackers', { topic: 'trustroots-circle-hackers', url: 'https://www.trustroots.org/circles/hackers' }],
+  ['hitchhikers', { topic: 'trustroots-circle-hitchhikers', url: 'https://www.trustroots.org/circles/hitchhikers' }],
+  ['radio', { topic: 'radiostr', url: 'https://www.trustroots.org/circles/radio' }],
+  ['volunteering', { topic: 'trustroots-volunteering', url: 'https://www.trustroots.org/volunteers' }],
+]);
+const chatTopics = new Set(Array.from(rooms.values(), room => room.topic));
 const namespace = 'trustroots-circle';
 const tag = (event, name) => event.tags.find((item) => item[0] === name)?.[1];
 const labels = (event, name) =>
@@ -65,7 +66,7 @@ async function getIdentity() {
 function position(event) {
   if (
     [4, 1059, 22242].includes(event.kind) ||
-    (event.kind === 1 && event.tags.some(([k, v]) => k === 't' && Object.values(rooms).includes(v)))
+    (event.kind === 1 && event.tags.some(([k, v]) => k === 't' && chatTopics.has(v)))
   )
     return null;
   const code = labels(event, 'open-location-code')[0];
@@ -303,26 +304,27 @@ function resetChat() {
 }
 $('chat-room').onchange = () => {
   resetChat();
-  const room = $('chat-room').value;
-  $('room-page').href =
-    'https://www.trustroots.org/' + (room === 'volunteering' ? 'volunteers' : 'circles/' + room);
+  const room = rooms.get($('chat-room').value);
+  if (room) $('room-page').href = room.url;
+  else $('room-page').removeAttribute('href');
 };
 
 async function readChat() {
-  const room = $('chat-room').value;
+  const room = rooms.get($('chat-room').value);
+  if (!room) return;
   const generation = ++chatGeneration;
   try {
     const identity = activeRoom ? member : await getIdentity();
     const relay = await connectMembers(identity);
     if (generation !== chatGeneration) return;
-    const events = await relay.query([{ kinds: [1], '#t': [rooms[room]], limit: 200 }]);
+    const events = await relay.query([{ kinds: [1], '#t': [room.topic], limit: 200 }]);
     if (generation !== chatGeneration) return;
     const messages = events.filter(
       (e) =>
         !expired(e) &&
         e.created_at <= now() + 60 &&
         !(
-          room === 'radio' &&
+          room.topic === 'radiostr' &&
           e.tags.some(([k, v]) => k === 't' && ['nowplaying', 'favorite'].includes(v))
         ),
     );
@@ -365,9 +367,9 @@ chatForm.onsubmit = async (event) => {
     const identity = await getIdentity();
     if (room !== activeRoom) throw new Error('Open the conversation again with this account.');
     const relay = await connectMembers(identity);
-    const tags = [['t', rooms[room]]];
-    if (room === 'radio') tags.push(['expiration', String(now() + 30 * 86400)]);
-    const draftKey = JSON.stringify([identity.key, room, content]);
+    const tags = [['t', room.topic]];
+    if (room.topic === 'radiostr') tags.push(['expiration', String(now() + 30 * 86400)]);
+    const draftKey = JSON.stringify([identity.key, room.topic, content]);
     if (pendingChat?.draftKey !== draftKey) {
       pendingChat = {
         draftKey,

@@ -210,7 +210,7 @@ function renderPins() {
     if (view !== 'all' && view !== category) continue;
     if (expired(event)) continue;
     if (event.kind === 30398 && all.has(tag(event, 'e'))) continue;
-    const circles = labels(event, namespace);
+    const circles = labels(event, namespace).map(slug => slug === 'hitchhikers' ? 'hitch' : slug);
     if (location && !circles.includes('hackers')) circles.push('hackers');
     circles.forEach(addCircle);
     if ($('map-filter').value && !circles.includes($('map-filter').value)) continue;
@@ -427,10 +427,13 @@ function resetChat() {
     'Connect your Nostr signer to open a conversation on the Trustroots members relay.';
 }
 let selectedRoom = rooms.get('volunteering');
-$('chat-rooms').onclick = event => {
-  const button = event.target.closest('button');
-  if (!button || $('chat-rooms').disabled) return;
-  const room = rooms.get(button.value);
+function selectChatRoom(slug) {
+  const button = [...$('chat-rooms').elements].find(item => item.value === slug);
+  const room = rooms.get(slug);
+  const circle = { volunteering: '', hitchhikers: 'hitch' }[slug] ?? slug;
+  if (circle) addCircle(circle);
+  $('map-filter').value = circle;
+  renderPins();
   if (selectedRoom === room && activeRoom) return;
   resetChat();
   selectedRoom = room;
@@ -438,7 +441,22 @@ $('chat-rooms').onclick = event => {
   $('room-name').textContent = button.textContent;
   $('room-page').href = room.url;
   void readChat();
+}
+
+$('chat-rooms').onclick = event => {
+  const button = event.target.closest('button');
+  if (!button || $('chat-rooms').disabled) return;
+  const slug = button.value;
+  const hash = slug === 'volunteering' ? '' : '#' + slug;
+  if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
+  selectChatRoom(slug);
 };
+
+function restoreChatRoom() {
+  const slug = location.hash.slice(1) || 'volunteering';
+  if (rooms.has(slug)) selectChatRoom(slug);
+}
+window.addEventListener('hashchange', restoreChatRoom);
 
 const chatProfiles = new Map();
 let serviceKeyRequest;
@@ -598,7 +616,8 @@ const chatObserver = new IntersectionObserver(entries => {
     void readChat();
   }
 });
-chatObserver.observe($('chat-heading'));
+if (rooms.has(location.hash.slice(1))) restoreChatRoom();
+else chatObserver.observe($('chat-heading'));
 window.addEventListener('nostr:accountChanged', () => void readChat());
 window.addEventListener('nostr:ready', () => {
   if (!activeRoom && $('chat-heading').getBoundingClientRect().top < innerHeight) void readChat();

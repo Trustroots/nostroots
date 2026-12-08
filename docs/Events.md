@@ -19,7 +19,7 @@ Before proposing a new kind or NIP, read [CONTRIBUTING.md](../CONTRIBUTING.md) a
 | `30399` | Third-party map data | addressable | third parties | public, Nostroots-specific |
 | `30400` | Metrics snapshot | addressable | servers | internal operations |
 
-The relay accepts only the kinds in `ACCEPTED_KINDS` ([`nr-common/constants.ts`](../nr-common/constants.ts)); [`nr-relay-to-rabbit/src/whitelistKinds.ts`](../nr-relay-to-rabbit/src/whitelistKinds.ts) enforces the list. Any other kind is rejected.
+The relay accepts the kinds in `ACCEPTED_KINDS` ([`nr-common/constants.ts`](../nr-common/constants.ts)) and kinds 31922 and 31923 signed by Squatbridge. The [strfry write policy](../nr-relay-to-rabbit/src/whitelistKinds.ts) enforces these rules.
 
 ## Canonical events and validation
 
@@ -232,6 +232,8 @@ connection. The topic tag selects the conversation. The homepage displays the si
 ## Squatbridge public Radar calendar
 
 The Squatbridge importer mirrors public ongoing and upcoming Radar occurrences worldwide under a dedicated identity. Its only publish destinations are `wss://relay.trustroots.org` and `wss://relay.nomadwiki.org`, including profile metadata (kind 0) and explicit withdrawals (kind 5). Configure either relay in miTi to read the bridge directly. Visibility in miTi's default relay pool depends on what that pool can read.
+
+The public Trustroots relay admits both calendar kinds from the Squatbridge signing identity (`npub190r3rt0l7qgh5x7rcg6vz6qat0dtew2c9vr2ve942hzfzt8mevmq7k0hdq`). Rotating that key requires updating the relay policy and deploying the rebuilt `nr-relay-to-rabbit` image. Profile metadata and deletion requests use the existing general admission rules.
 
 Timed occurrences use kind 31923 with Unix-second `start`, optional exclusive `end`, and one `D` per covered UTC day. Date-only occurrences use kind 31922 with calendar dates. Both carry a stable `d`, `title`, description, and canonical Radar `r` link. When Radar supplies coordinates the event carries a `g` geohash and repeated `location` tags for the venue name and decimal latitude,longitude. This lets calendar clients position public Radar venues without interpreting Trustroots Plus Code labels. Events without coordinates can still appear in calendar lists. [NIP-52](https://github.com/nostr-protocol/nips/blob/master/52.md)
 

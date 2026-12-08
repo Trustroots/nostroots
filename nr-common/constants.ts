@@ -19,7 +19,7 @@ export const MAP_NOTE_KIND = 30397 as const;
 export const MAP_NOTE_REPOST_KIND = 30398 as const;
 export const THIRD_PARTY_EVENT_KIND = 30399 as const;
 // Lightfoot (https://lightfoot.org), physical letter boxes at places.
-// Box: addressable, published by whitelisted Lightfoot publishers.
+// Box: the relay accepts all authors; Lightfoot filters publishers in the client.
 export const LIGHTFOOT_BOX_KIND = 37840 as const;
 // Box status report: addressable, one per author per box, anyone may publish.
 export const LIGHTFOOT_REPORT_KIND = 37841 as const;

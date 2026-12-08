@@ -227,7 +227,7 @@ Trustroots circle pages use kind 1 with a topic tag. The homepage reuses
 and `trustroots-volunteering` on the authenticated relay so posts reach the
 original conversation. The NIP-07 signer signs the relay’s NIP-42
 challenge and the member’s messages. Chat reads and writes use that authenticated
-connection. The topic tag selects the conversation. For posts made through the Trustroots website, the service signs the event and includes the logged-in member's username in a `["trustroots_username", "username"]` tag. The homepage reads this per-message attribution only when the signing pubkey matches the published `_@trustroots.org` service key. For member-signed posts it uses available username metadata and falls back to the signing npub.
+connection. The topic tag selects the conversation. The homepage adds a [NIP-40 expiration](https://github.com/nostr-protocol/nips/blob/master/40.md) 28 days after creation to every new chat message. It also applies that age limit when reading older events and honors any earlier expiration. For posts made through the Trustroots website, the service signs the event and includes the logged-in member's username in a `["trustroots_username", "username"]` tag. The homepage reads this per-message attribution only when the signing pubkey matches the published `_@trustroots.org` service key. For member-signed posts it uses available username metadata and falls back to the signing npub.
 
 ## Squatbridge public Radar calendar
 

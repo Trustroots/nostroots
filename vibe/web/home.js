@@ -11,6 +11,7 @@ const rooms = new Map([
   ['radio', { topic: 'radiostr', url: 'https://www.trustroots.org/circles/radio' }],
   ['volunteering', { topic: 'trustroots-volunteering', url: 'https://www.trustroots.org/volunteers' }],
 ]);
+const chatLifetimeSeconds = 28 * 24 * 60 * 60;
 const chatTopics = new Set(Array.from(rooms.values(), room => room.topic));
 const namespace = 'trustroots-circle';
 const tag = (event, name) => event.tags.find((item) => item[0] === name)?.[1];
@@ -579,10 +580,11 @@ async function readChat() {
     if (generation !== chatGeneration) return;
     const relay = await connectMembers(identity);
     if (generation !== chatGeneration) return;
-    const events = await relay.query([{ kinds: [1], '#t': [room.topic], limit: 200 }]);
+    const events = await relay.query([{ kinds: [1], '#t': [room.topic], since: now() - chatLifetimeSeconds + 1, limit: 200 }]);
     if (generation !== chatGeneration) return;
     const messages = events.filter(
       (e) =>
+        e.created_at + chatLifetimeSeconds > now() &&
         !expired(e) &&
         e.created_at <= now() + 60 &&
         !(
@@ -662,13 +664,13 @@ chatForm.onsubmit = async (event) => {
     const identity = await getIdentity();
     if (room !== activeRoom) throw new Error('Open the conversation again with this account.');
     const relay = await connectMembers(identity);
-    const tags = [['t', room.topic]];
-    if (room.topic === 'radiostr') tags.push(['expiration', String(now() + 30 * 86400)]);
     const draftKey = JSON.stringify([identity.key, room.topic, content]);
-    if (pendingChat?.draftKey !== draftKey) {
+    if (pendingChat?.draftKey !== draftKey || expired(pendingChat.event)) {
+      const createdAt = now();
+      const tags = [['t', room.topic], ['expiration', String(createdAt + chatLifetimeSeconds)]];
       pendingChat = {
         draftKey,
-        event: await identity.sign({ kind: 1, created_at: now(), tags, content }),
+        event: await identity.sign({ kind: 1, created_at: createdAt, tags, content }),
       };
     }
     await relay.publish(pendingChat.event);

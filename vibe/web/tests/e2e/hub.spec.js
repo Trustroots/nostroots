@@ -105,18 +105,25 @@ function trustrootsKind0Event(nip05) {
 }
 
 test.describe('Nostroots Web hub', () => {
-  test('shows map, chat and grouped links with optional experiments', async ({ page }) => {
+  test('shows map, chat and all grouped directory links on first load', async ({ page, isMobile }) => {
     await page.goto('/');
+    const chat = await page.locator('.chat-column').boundingBox();
+    const map = await page.locator('.map-column').boundingBox();
+    const apps = await page.locator('#directory').boundingBox();
+    if (isMobile) {
+      expect(map.y + map.height).toBeLessThanOrEqual(chat.y);
+      expect(chat.y + chat.height).toBeLessThanOrEqual(apps.y);
+    } else {
+      expect(chat.x + chat.width).toBeLessThanOrEqual(map.x);
+      expect(map.x + map.width).toBeLessThanOrEqual(apps.x);
+    }
     for (const name of ['Map', 'Chat', 'Wikis', 'Third-party apps']) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     }
     await expect(page.locator('.hub-nav').getByRole('link', {name:'Mobile app'})).toHaveAttribute('href', 'https://team.trustroots.org/apps/');
     await expect(page.locator('#download-section, .card, .app-qr')).toHaveCount(0);
-    await expect(page.locator('#wikis-section a:visible')).toHaveCount(3);
-    await expect(page.locator('#third-party-section a:visible')).toHaveCount(1);
     await expect(page.locator('#map-filter')).toHaveValue('');
-    await expect(page.locator('#chat-room option')).toHaveCount(4);
-    await page.getByRole('checkbox', {name:'Show more experimental apps'}).check();
+    await expect(page.locator('#chat-rooms button')).toHaveCount(4);
     await expect(page.locator('#wikis-section a:visible')).toHaveCount(5);
     await expect(page.locator('#third-party-section a:visible')).toHaveCount(2);
     await expect(page.locator('#web-experiences-section a:visible')).toHaveCount(8);
@@ -134,44 +141,6 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.getByRole('img', { name: 'Google Play QR code' })).toHaveAttribute('src', '../app-qr-android.svg');
     await expect(page.getByRole('link', { name: 'Open Nostroots on the App Store' })).toHaveAttribute('href', 'https://apps.apple.com/app/nostroots/id6755037304');
     await expect(page.getByRole('img', { name: 'App Store QR code' })).toHaveAttribute('src', '../app-qr-ios.svg');
-  });
-
-  test('tracks experimental app visibility changes', async ({ page }) => {
-    await page.addInitScript(() => {
-      window.__umamiEvents = [];
-      window.umami = {
-        track(name, data) {
-          window.__umamiEvents.push({ name, data });
-        },
-      };
-    });
-
-    await page.goto('/');
-
-    const experimentalToggle = page.getByRole('checkbox', { name: 'Show more experimental apps' });
-    await experimentalToggle.check();
-    await experimentalToggle.uncheck();
-
-    expect(await page.evaluate(() => window.__umamiEvents)).toEqual([
-      {
-        name: 'nr_vibe_experimental_toggle',
-        data: {
-          enabled: true,
-          hostname: 'localhost',
-          source: 'show_experimental_toggle',
-          surface: 'hub',
-        },
-      },
-      {
-        name: 'nr_vibe_experimental_toggle',
-        data: {
-          enabled: false,
-          hostname: 'localhost',
-          source: 'show_experimental_toggle',
-          surface: 'hub',
-        },
-      },
-    ]);
   });
 
   test('explains how to install a signer when no NIP-07 key is available', async ({ page }) => {
@@ -223,7 +192,7 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#web-experiences-section .section-lead')).toBeHidden();
     await expect(page.locator('#trustroots-card')).toBeHidden();
     await expect(page.locator('#nostroots-web-card')).toBeHidden();
-    await expect(page.getByRole('link', { name: /Food Circle/ })).toBeHidden();
+    await expect(page.getByRole('link', { name: /Food Circle/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /Squatbridge/ })).toBeVisible();
 
     await context.close();
@@ -240,20 +209,6 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('.hub-nav').getByRole('link', { name: 'Mobile app' })).toBeHidden();
   });
 
-  test('keeps experimental apps visible after reload', async ({ page }) => {
-    await page.goto('/');
-
-    const experimentalToggle = page.getByRole('checkbox', { name: 'Show more experimental apps' });
-    await experimentalToggle.check();
-    await expect(page.getByRole('link', { name: /Nostrail/ })).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('nrweb_show_experimental_apps'))).toBe('true');
-
-    await page.reload();
-
-    await expect(experimentalToggle).toBeChecked();
-    await expect(page.getByRole('link', { name: /Nostrail/ })).toBeVisible();
-  });
-
   test('links to a Trustroots profile when the NIP-07 key has a Trustroots NIP-05', async ({ page, isMobile }) => {
     await mockNip7Provider(page);
     await mockTrustrootsRelayEvents(page, [trustrootsKind0Event('Alice@www.trustroots.org')]);
@@ -263,7 +218,7 @@ test.describe('Nostroots Web hub', () => {
     const card = page.locator('#trustroots-card');
     await expect(card).toHaveAttribute('href', 'https://www.trustroots.org/profile/edit/networks');
     await expect(page.locator('#trustroots-card-description')).toContainText('Manage your classic Trustroots profile, networks, and account settings.');
-    await page.getByRole('button', {name:'Connect Nostr signer'}).click();
+    await page.getByRole('region', { name: 'Connection status' }).getByRole('button').first().click();
     await page.keyboard.press('Escape');
     await expect(page.locator('#nostr-key-status')).toBeHidden();
     await expect(page.locator('#trustroots-identity-status .identity-link-label')).toHaveText('alice@trustroots.org');
@@ -294,7 +249,7 @@ test.describe('Nostroots Web hub', () => {
     const card = page.locator('#trustroots-card');
     await expect(card).toHaveAttribute('href', 'https://www.trustroots.org/profile/edit/networks');
     await expect(page.locator('#trustroots-card-description')).toContainText('Manage your classic Trustroots profile, networks, and account settings.');
-    await page.getByRole('button', {name:'Connect Nostr signer'}).click();
+    await page.getByRole('region', { name: 'Connection status' }).getByRole('button').first().click();
     await page.keyboard.press('Escape');
     await expect(page.locator('#nostr-key-status')).toContainText(/^npub1/);
     await expect(page.locator('#trustroots-identity-status')).toBeHidden();

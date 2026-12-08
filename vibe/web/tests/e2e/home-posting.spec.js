@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools';
+import { finalizeEvent, generateSecretKey, getPublicKey, nip19 } from 'nostr-tools';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve, dirname } from 'node:path';
@@ -31,6 +31,8 @@ test('signs map notes for the selected audience and authenticates chat directly 
       signEvent: (template) => window.testSign(template),
     };
   }, pubkey);
+  await page.route('https://example.org/.well-known/nostr.json*', route =>
+    route.fulfill({ json: { names: { member: pubkey } } }));
   await page.routeWebSocket(/^wss:/, (ws) => {
     const url = ws.url().replace(/\/$/, '');
     if (url === members) ws.send(JSON.stringify(['AUTH', 'test-challenge']));
@@ -44,6 +46,11 @@ test('signs map notes for the selected audience and authenticates chat directly 
         expect(data.tags).toContainEqual(['challenge', 'test-challenge']);
         send(['OK', data.id, acceptAuth, acceptAuth ? '' : 'restricted: login denied']);
       } else if (verb === 'REQ') {
+        if (url === members && filters[0]?.kinds?.includes(0)) {
+          send(['EVENT', data, finalizeEvent({
+            kind: 0, tags: [], created_at: 1, content: JSON.stringify({ nip05: 'member@example.org' }),
+          }, secret)]);
+        }
         if (filters[0]?.kinds?.includes(1)) {
           chatReads.push(url);
           for (const event of messages.values()) send(['EVENT', data, event]);
@@ -58,8 +65,7 @@ test('signs map notes for the selected audience and authenticates chat directly 
     });
   });
   await page.goto('/');
-  expect(authCount).toBe(0);
-  await page.getByRole('button', { name: 'Open conversation' }).click();
+  await page.locator('#chat-heading').scrollIntoViewIfNeeded();
   await expect(page.locator('#chat-status')).toContainText('login denied');
   await expect(page.locator('#chat-form')).toBeHidden();
   expect(chatReads).toEqual([]);
@@ -67,13 +73,15 @@ test('signs map notes for the selected audience and authenticates chat directly 
   acceptAuth = true;
   await page.getByText('Add map note', { exact: true }).click();
   const note = page.locator('#note-form');
-  await note.getByLabel('Location').fill('9F4MFXX6+XX');
+  await note.getByLabel('Location').fill('u33dc1');
   await note.getByLabel('Note', { exact: true }).fill('Community meal');
   await note.getByLabel('Trustroots circle').selectOption('punks');
   await note.getByRole('button').click();
   await expect(page.locator('#note-status')).toContainText('posting denied');
   expect(published.map((item) => item.url)).toEqual([members]);
   await expect(note.getByLabel('Note', { exact: true })).toHaveValue('Community meal');
+  expect(published[0].event.tags).toContainEqual(['g', 'u33dc1']);
+  expect(JSON.stringify(published[0].event.tags)).not.toContain('open-location-code');
   expect(published[0].event.tags).toContainEqual(['l', 'punks', 'trustroots-circle']);
   await note.getByLabel('Audience').selectOption('public');
   await note.getByRole('button').click();
@@ -89,18 +97,19 @@ test('signs map notes for the selected audience and authenticates chat directly 
   await expect(note.getByLabel('Audience')).toHaveValue('members');
 
   allowMemberWrite = true;
-  await page.locator('#chat-room').selectOption('hackers');
-  await page.getByRole('button', { name: 'Open conversation' }).click();
+  await page.getByRole('button', { name: 'Hackers', exact: true }).click();
   await page.getByLabel('Message', { exact: true }).fill('Hello circle');
   await page.getByRole('button', { name: 'Post message' }).click();
   await expect(page.locator('#chat-log')).toContainText('Hello circle');
+  await expect(page.locator('#chat-log')).toContainText(nip19.npubEncode(pubkey));
+  await expect(page.locator('#chat-log')).toContainText('member@example.org');
   expect(chatReads).toContain(members);
   expect(chatReads.every(url => url === members)).toBe(true);
   expect(published.at(-1)).toMatchObject({
     url: members,
     event: { kind: 1, tags: [['t', 'trustroots-circle-hackers']] },
   });
-  await page.locator('#chat-room').selectOption('volunteering');
+  await page.getByRole('button', { name: 'Volunteers', exact: true }).click();
   await expect(page.locator('#chat-log')).toBeEmpty();
   await expect(page.locator('#room-page')).toHaveAttribute(
     'href',

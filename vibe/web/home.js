@@ -1,5 +1,5 @@
-import { decodePlusCodeArea, encodePlusCode, normalizePlusCode } from './food/plus-code.js';
-import { containsNsec, decodeGeohash, getPlusCodePrefixTags } from './food/food-event.js';
+import { decodePlusCodeArea } from './food/plus-code.js';
+import { containsNsec, decodeGeohash, encodeGeohash } from './food/food-event.js';
 import { connection, disconnectMembers, MEMBERS, PUBLIC, signer } from './home-relay.js';
 
 const $ = (id) => document.getElementById(id);
@@ -84,6 +84,14 @@ function addCircle(value) {
 }
 for (const slug of [...(window.SQUATBRIDGE_CIRCLES?.slugs || [])].sort()) addCircle(slug);
 
+const profileKinds = [0, 10390, 30390];
+function mapProfileKey(event) {
+  if (event.kind === 30390) return tag(event, 'p') || tag(event, 'd');
+  if (profileKinds.includes(event.kind)) return event.pubkey;
+  if (event.kind === 30398 && event.tags.some(([k, v]) => k === 't' && v === 'hosting'))
+    return tag(event, 'p');
+}
+
 function renderPins() {
   pins?.clearLayers();
   const latest = new Map();
@@ -91,10 +99,11 @@ function renderPins() {
   for (const events of seen.values()) for (const event of events.values()) all.set(event.id, event);
   for (const event of all.values()) {
     const d = tag(event, 'd');
-    const address =
-      event.kind >= 30000 && event.kind < 40000 && d !== undefined
-        ? JSON.stringify([event.kind, event.pubkey, d])
-        : event.id;
+    let address = event.id;
+    if (event.kind === 0 || event.kind === 10390)
+      address = JSON.stringify([event.kind, event.pubkey]);
+    else if (event.kind >= 30000 && event.kind < 40000 && d !== undefined)
+      address = JSON.stringify([event.kind, event.pubkey, d]);
     const previous = latest.get(address);
     if (
       !previous ||
@@ -103,15 +112,21 @@ function renderPins() {
     )
       latest.set(address, event);
   }
+  const profilesView = document.querySelector('[name="map-view"]:checked').value === 'profiles';
+  const plotted = new Set();
   let count = 0;
-  for (const event of latest.values()) {
+  const records = [...latest.values()].sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
+  for (const event of records) {
+    const profileKey = mapProfileKey(event);
+    if (Boolean(profileKey) !== profilesView) continue;
     if (expired(event)) continue;
     if (event.kind === 30398 && all.has(tag(event, 'e'))) continue;
     const circles = labels(event, namespace);
     circles.forEach(addCircle);
     if ($('map-filter').value && !circles.includes($('map-filter').value)) continue;
     const coordinates = position(event);
-    if (!coordinates) continue;
+    if (!coordinates || (profileKey && plotted.has(profileKey))) continue;
+    if (profileKey) plotted.add(profileKey);
     count++;
     if (!pins) continue;
     const popup = document.createElement('div');
@@ -120,7 +135,19 @@ function renderPins() {
       source.textContent = 'Squatbridge';
       popup.append(source, document.createElement('br'));
     }
-    popup.append(event.content || tag(event, 'title') || 'Map event');
+    if (profileKey) {
+      let name = tag(event, 'trustroots') || labels(event, 'org.trustroots:username')[0];
+      if (!name && profileKinds.includes(event.kind)) {
+        try {
+          const metadata = JSON.parse(event.content);
+          name = metadata.display_name || metadata.name;
+        } catch { /* A profile can have tags only. */ }
+      }
+      const link = document.createElement('a');
+      link.textContent = typeof name === 'string' && name || 'View profile';
+      link.href = 'web/#profile/' + encodeURIComponent(name && !/^[0-9a-f]{64}$/.test(profileKey) ? name + '@trustroots.org' : profileKey);
+      popup.append(link);
+    } else popup.append(event.content || tag(event, 'title') || 'Map event');
     if (circles.length) popup.append(document.createElement('br'), circles.join(' · '));
     window.L.circleMarker(coordinates, {
       radius: 6,
@@ -131,14 +158,17 @@ function renderPins() {
       .bindPopup(popup)
       .addTo(pins);
   }
+  const noun = profilesView ? 'profile' : 'event';
   $('map-status').textContent = map
-    ? count + (count === 1 ? ' mapped event.' : ' mapped events.')
-    : 'Could not load the map. You can enter a Plus Code to post.';
+    ? count + ' mapped ' + noun + (count === 1 ? '.' : 's.')
+    : 'Could not load the map. You can enter a geohash to post.';
 }
 
 function remember(url, events) {
   if (!seen.has(url)) seen.set(url, new Map());
-  for (const event of events) if (position(event)) seen.get(url).set(event.id, event);
+  for (const event of events) {
+    if (profileKinds.includes(event.kind) || position(event)) seen.get(url).set(event.id, event);
+  }
 }
 
 async function connectMembers(identity) {
@@ -159,7 +189,7 @@ async function readMap(url, older) {
   const relay = await connection(url, identity);
   // A general stream also finds geohash-only events of other kinds. Paginate
   // independently so busy chat relays cannot crowd out labelled map events.
-  const streams = [{ '#L': ['open-location-code'] }, { kinds: [30397, 30398] }, {}];
+  const streams = [{ '#L': ['open-location-code'] }, { kinds: [30397, 30398] }, { kinds: profileKinds }, {}];
   const offsets = cursors.get(url) || [];
   const pages = await Promise.all(
     streams.map(async (filter, i) => {
@@ -209,11 +239,12 @@ if (window.L) {
   pins = window.L.layerGroup().addTo(map);
   map.on('click', ({ latlng }) => {
     if (!$('add-note').open || noteForm.elements.location.disabled) return;
-    noteForm.elements.location.value = encodePlusCode(latlng.lat, latlng.wrap().lng, 8);
+    noteForm.elements.location.value = encodeGeohash(latlng.lat, latlng.wrap().lng, 6);
     pickedPin?.remove();
     pickedPin = window.L.circleMarker(latlng, { color: '#ae531b', radius: 8 }).addTo(map);
   });
 }
+document.querySelector('.map-views').onchange = renderPins;
 $('map-filter').onchange = renderPins;
 $('older-events').onclick = () => loadMap(true);
 $('member-map').onclick = async () => {
@@ -243,21 +274,18 @@ noteForm.onsubmit = async (event) => {
   try {
     const content = contentOf(noteForm);
     if (content.length < 3) throw new Error('Write at least three characters.');
-    const code = normalizePlusCode(noteForm.elements.location.value);
-    const area = decodePlusCodeArea(code);
-    if (!area || area.south >= area.north || area.west >= area.east)
-      throw new Error('Pick a point on the map or enter a valid Plus Code.');
+    const geohash = noteForm.elements.location.value.trim().toLowerCase();
+    if (geohash.length > 12 || !decodeGeohash(geohash))
+      throw new Error('Pick a point on the map or enter a valid geohash.');
     const tags = [
       ['d', crypto.randomUUID()],
-      ['L', 'open-location-code'],
-      ['l', code, 'open-location-code'],
-      ...getPlusCodePrefixTags(code),
+      ['g', geohash],
     ];
     const circle = $('note-circle').value;
     if (circle) tags.push(['L', namespace], ['l', circle, namespace]);
     const urls = noteForm.elements.audience.value === 'public' ? PUBLIC : [MEMBERS];
     const identity = await getIdentity();
-    const draftKey = JSON.stringify([identity.key, code, circle, content, urls]);
+    const draftKey = JSON.stringify([identity.key, geohash, circle, content, urls]);
     if (pendingNote?.draftKey !== draftKey) {
       pendingNote = {
         draftKey,
@@ -295,6 +323,7 @@ noteForm.onsubmit = async (event) => {
 function resetChat() {
   chatGeneration++;
   activeRoom = '';
+  chatProfiles.clear();
   pendingChat = undefined;
   $('chat-log').replaceChildren();
   chatForm.hidden = true;
@@ -302,19 +331,53 @@ function resetChat() {
   $('chat-status').textContent =
     'Connect your Nostr signer to open a conversation on the Trustroots members relay.';
 }
-$('chat-room').onchange = () => {
+let selectedRoom = rooms.get('volunteering');
+$('chat-rooms').onclick = event => {
+  const button = event.target.closest('button');
+  if (!button || $('chat-rooms').disabled) return;
+  const room = rooms.get(button.value);
+  if (selectedRoom === room && activeRoom) return;
   resetChat();
-  const room = rooms.get($('chat-room').value);
-  if (room) $('room-page').href = room.url;
-  else $('room-page').removeAttribute('href');
+  selectedRoom = room;
+  for (const item of $('chat-rooms').elements) item.setAttribute('aria-pressed', String(item === button));
+  $('room-name').textContent = button.textContent;
+  $('room-page').href = room.url;
+  void readChat();
 };
 
+const chatProfiles = new Map();
+
+async function displayChatAddresses(relay, authorLabels, generation) {
+  const authors = [...authorLabels.keys()].filter(key => !chatProfiles.has(key));
+  if (!authors.length) return;
+  const profiles = await relay.query([{ kinds: [0], authors }]);
+  if (generation !== chatGeneration) return;
+  profiles.sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
+  const latest = new Map();
+  for (const profile of profiles) {
+    if (!latest.has(profile.pubkey)) latest.set(profile.pubkey, profile);
+  }
+  await Promise.all(authors.map(async key => {
+    let address = '';
+    try {
+      const claimed = JSON.parse(latest.get(key)?.content || '{}')?.nip05;
+      if (typeof claimed === 'string' && await window.NostrTools.nip05.isValid(key, claimed))
+        address = claimed;
+    } catch { /* Missing or invalid profiles leave the npub visible. */ }
+    if (generation !== chatGeneration) return;
+    chatProfiles.set(key, address);
+    if (address) for (const label of authorLabels.get(key)) label.textContent = address + ' · ';
+  }));
+}
+
 async function readChat() {
-  const room = rooms.get($('chat-room').value);
-  if (!room) return;
+  const room = selectedRoom;
+  if (!window.nostr?.signEvent) return;
+  if (!activeRoom) $('chat-status').textContent = 'Loading messages…';
   const generation = ++chatGeneration;
   try {
     const identity = activeRoom ? member : await getIdentity();
+    if (generation !== chatGeneration) return;
     const relay = await connectMembers(identity);
     if (generation !== chatGeneration) return;
     const events = await relay.query([{ kinds: [1], '#t': [room.topic], limit: 200 }]);
@@ -329,15 +392,26 @@ async function readChat() {
         ),
     );
     messages.sort((a, b) => a.created_at - b.created_at || a.id.localeCompare(b.id));
+    const authorLabels = new Map();
     const nodes = messages.map((e) => {
       const li = document.createElement('li');
+      if (e.pubkey === identity.key) li.className = 'own';
       const by = document.createElement('small');
-      by.textContent =
-        e.pubkey.slice(0, 12) + ' · ' + new Date(e.created_at * 1000).toLocaleString();
+      const address = document.createElement('span');
+      const cached = chatProfiles.get(e.pubkey);
+      if (cached) address.textContent = cached + ' · ';
+      if (!authorLabels.has(e.pubkey)) authorLabels.set(e.pubkey, []);
+      authorLabels.get(e.pubkey).push(address);
+      by.append(address, window.NostrTools.nip19.npubEncode(e.pubkey), ' · ',
+        new Date(e.created_at * 1000).toLocaleString());
       li.append(by, e.content);
       return li;
     });
-    $('chat-log').replaceChildren(...nodes);
+    const log = $('chat-log');
+    const followLatest = !activeRoom || log.scrollHeight - log.clientHeight - log.scrollTop < 32;
+    log.replaceChildren(...nodes);
+    if (followLatest) log.scrollTop = log.scrollHeight;
+    void displayChatAddresses(relay, authorLabels, generation).catch(() => {});
     chatForm.hidden = false;
     activeRoom = room;
     $('chat-status').textContent = messages.length ? '' : 'No messages yet.';
@@ -349,7 +423,17 @@ async function readChat() {
     $('chat-status').textContent = error.message;
   }
 }
-$('load-chat').onclick = readChat;
+const chatObserver = new IntersectionObserver(entries => {
+  if (entries.some(entry => entry.isIntersecting)) {
+    chatObserver.disconnect();
+    void readChat();
+  }
+});
+chatObserver.observe($('chat-heading'));
+window.addEventListener('nostr:accountChanged', () => void readChat());
+window.addEventListener('nostr:ready', () => {
+  if (!activeRoom && $('chat-heading').getBoundingClientRect().top < innerHeight) void readChat();
+});
 setInterval(() => {
   if (activeRoom && !document.hidden && !chatForm.querySelector('button').disabled) void readChat();
 }, 20000);
@@ -361,7 +445,7 @@ chatForm.onsubmit = async (event) => {
   if (!room || button.disabled) return;
   chatForm.elements.content.disabled = true;
   button.disabled = true;
-  $('chat-room').disabled = true;
+  $('chat-rooms').disabled = true;
   try {
     const content = contentOf(chatForm);
     const identity = await getIdentity();
@@ -385,6 +469,6 @@ chatForm.onsubmit = async (event) => {
   } finally {
     chatForm.elements.content.disabled = false;
     button.disabled = false;
-    $('chat-room').disabled = false;
+    $('chat-rooms').disabled = false;
   }
 };

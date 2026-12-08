@@ -118,7 +118,7 @@ test('signs map notes for the selected audience and authenticates chat directly 
   expect(chatReads.every(url => url === members)).toBe(true);
   expect(published.at(-1)).toMatchObject({
     url: members,
-    event: { kind: 1, tags: [['t', 'trustroots-circle-hackers']] },
+    event: { kind: 1, tags: [['t', 'trustroots-circle-hackers'], ['expiration', String(published.at(-1).event.created_at + 28 * 86400)]] },
   });
   const composerTop = () => page.locator('#chat-form').evaluate(form => form.getBoundingClientRect().top + scrollY);
   const populatedTop = await composerTop();
@@ -130,9 +130,14 @@ test('signs map notes for the selected audience and authenticates chat directly 
     'href',
     'https://www.trustroots.org/volunteers',
   );
+  const timestamp = Math.floor(Date.now() / 1000);
+  const oldMessage = finalizeEvent({
+    kind: 1, created_at: timestamp - 28 * 86400, content: 'Old untagged message', tags: [['t', 'radiostr']],
+  }, serviceSecret);
+  messages.set(oldMessage.id, oldMessage);
   for (const [key, username] of [[serviceSecret, 'alice'], [serviceSecret, 'bob'], [generateSecretKey(), 'impersonator']]) {
     const event = finalizeEvent({
-      kind: 1, created_at: 1, content: 'From ' + username,
+      kind: 1, created_at: timestamp, content: 'From ' + username,
       tags: [['t', 'radiostr'], ['trustroots_username', username]],
     }, key);
     messages.set(event.id, event);
@@ -147,5 +152,6 @@ test('signs map notes for the selected audience and authenticates chat directly 
     await expect(message.getByRole('link', { name: username })).toHaveAttribute('href', 'https://trustroots.org/profile/' + username);
   }
   await expect(page.locator('#chat-log li').filter({ hasText: 'From impersonator' }).getByRole('img', { name: 'Signed with personal key' })).toHaveAttribute('title', 'Signed with personal key');
+  await expect(page.locator('#chat-log')).not.toContainText(oldMessage.content);
   await expect(page.locator('#chat-log li').filter({ hasText: 'From impersonator' }).locator('.chat-author-key')).toHaveText(/^npub1/);
 });

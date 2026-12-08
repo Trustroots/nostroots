@@ -32,7 +32,7 @@ jobs:
           node-version: 24
       - name: Install locked importer dependencies
         working-directory: vibe/web
-        run: pnpm install --ignore-workspace --frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Check importer
         run: node --test vibe/web/scripts/squatbridge/bridge.test.mjs
       - name: Read worldwide feed
@@ -54,7 +54,7 @@ jobs:
           node-version: 24
       - name: Install locked importer dependencies
         working-directory: vibe/web
-        run: pnpm install --ignore-workspace --frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Check importer
         run: node --test vibe/web/scripts/squatbridge/bridge.test.mjs
       - name: Open delivery ledger

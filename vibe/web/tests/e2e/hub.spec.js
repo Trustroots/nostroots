@@ -287,7 +287,7 @@ test.describe('Nostroots Web hub', () => {
 
     const footer = page.locator('footer.site-footer');
     await expect(footer.getByRole('link', { name: 'Trustroots', exact: true })).toHaveAttribute('href', 'https://www.trustroots.org/');
-    await expect(footer.getByRole('link', { name: 'Nostroots', exact: true })).toHaveAttribute('href', '../');
+    await expect(footer.getByRole('link', { name: 'Apps', exact: true })).toHaveAttribute('href', 'https://team.trustroots.org/apps/');
     await expect(footer.getByRole('link', { name: 'Support' })).toHaveAttribute('href', 'https://www.trustroots.org/support');
     await expect(footer.getByRole('link', { name: 'Edit this page' })).toHaveAttribute('href', 'https://github.com/Trustroots/nostroots/edit/main/vibe/web/background/index.html');
     await expect(footer.locator('.site-footer-build')).toBeVisible();

@@ -38,12 +38,13 @@ step for the main pages.
 - **WHEN** its main heading renders
 - **THEN** the root hub heading MUST be "Nostroots" and the background heading
   MUST be "Background".
+- **AND** the background page MUST use the hub’s Trustroots wordmark, Nostroots home link, Mobile app link, and Background navigation.
 
 #### Scenario: Concise shared footer
 
 - **GIVEN** a user views the hub or background-page footer
 - **THEN** the Trustroots link label MUST omit the `.org` suffix
-- **AND** the hub footer MUST link to Apps, Trustroots, Support, and the page editor, and omit the Nostroots self-link.
+- **AND** both footers MUST link to Apps, Trustroots, Support, and the page editor, and omit the Nostroots self-link.
 - **AND** deployment metadata MUST show only its UTC date and time, followed by
   the GitHub icon without a commit hash.
 - **AND** on narrow/mobile viewports, the footer MUST sit at the bottom of the

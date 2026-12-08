@@ -125,8 +125,11 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#map-filter')).toHaveValue('');
     await expect(page.locator('#chat-rooms button')).toHaveCount(4);
     await expect(page.locator('#wikis-section a:visible')).toHaveCount(5);
-    await expect(page.locator('#third-party-section a:visible')).toHaveCount(2);
-    await expect(page.locator('#web-experiences-section a:visible')).toHaveCount(8);
+    const thirdParty = page.locator('#third-party-section');
+    await expect(thirdParty.getByRole('link', { name: 'Bookstr' })).toHaveAttribute('href', 'https://bookstr.xyz/');
+    await expect(thirdParty.getByRole('link', { name: 'Birdstar' })).toHaveAttribute('href', 'https://birdstar.app/');
+    await expect(thirdParty.locator('a:visible')).toHaveCount(4);
+    await expect(page.locator('#web-experiences-section a:visible')).toHaveCount(5);
     await expect(page.locator('#browser-extensions-section a')).toHaveCount(1);
   });
 

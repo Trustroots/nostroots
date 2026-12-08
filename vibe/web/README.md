@@ -6,7 +6,7 @@ Static web workspace for Nostroots browser experiences.
 
 **Live version:** [https://nos.trustroots.org/](https://nos.trustroots.org/)
 
-The root page includes a circle-filtered community map and the Trustroots circle and volunteer chats. A NIP-07 signer can publish map notes to the members relay or explicitly to the two public relays. Chat uses the room membership check on www.trustroots.org and signs posts for the authenticated relay. The directory groups web experiences, wikis, third-party apps and desktop extensions. The Mobile app link opens team.trustroots.org/apps/.
+The root page includes a circle-filtered community map and the Trustroots circle and volunteer chats. A NIP-07 signer can publish map notes to the members relay or explicitly to the two public relays. Chat authenticates the signer directly to nip42.trustroots.org with NIP-42 and signs messages for the selected topic. The directory groups web experiences, wikis, third-party apps and desktop extensions. The Mobile app link opens team.trustroots.org/apps/.
 
 ## Experiences
 

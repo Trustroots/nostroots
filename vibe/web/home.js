@@ -299,7 +299,7 @@ function resetChat() {
   chatForm.hidden = true;
   chatForm.reset();
   $('chat-status').textContent =
-    'Sign in on Trustroots and connect your signer to open a conversation.';
+    'Connect your Nostr signer to open a conversation on the Trustroots members relay.';
 }
 $('chat-room').onchange = () => {
   resetChat();
@@ -308,35 +308,13 @@ $('chat-room').onchange = () => {
     'https://www.trustroots.org/' + (room === 'volunteering' ? 'volunteers' : 'circles/' + room);
 };
 
-async function requireRoom(room) {
-  let response;
-  try {
-    response = await fetch('https://www.trustroots.org/api/tribes/chat/' + room + '/access', {
-      credentials: 'include',
-      cache: 'no-store',
-      redirect: 'error',
-    });
-  } catch {
-    throw new Error(
-      'Could not confirm room access. Use “View on Trustroots” to open the conversation.',
-    );
-  }
-  if (response.status === 401)
-    throw new Error('Sign in on Trustroots, then open the conversation again.');
-  if (response.status === 403)
-    throw new Error('Trustroots has not granted access to this conversation.');
-  if (response.status !== 204)
-    throw new Error('Could not confirm access. Open this conversation on Trustroots.');
-}
-
 async function readChat() {
   const room = $('chat-room').value;
   const generation = ++chatGeneration;
   try {
-    await requireRoom(room);
-    if (generation !== chatGeneration) return;
     const identity = activeRoom ? member : await getIdentity();
     const relay = await connectMembers(identity);
+    if (generation !== chatGeneration) return;
     const events = await relay.query([{ kinds: [1], '#t': [rooms[room]], limit: 200 }]);
     if (generation !== chatGeneration) return;
     const messages = events.filter(
@@ -384,7 +362,6 @@ chatForm.onsubmit = async (event) => {
   $('chat-room').disabled = true;
   try {
     const content = contentOf(chatForm);
-    await requireRoom(room);
     const identity = await getIdentity();
     if (room !== activeRoom) throw new Error('Open the conversation again with this account.');
     const relay = await connectMembers(identity);

@@ -9,7 +9,7 @@ const bundle = resolve(dirname(require.resolve('nostr-tools')), '../nostr.bundle
 const members = 'wss://nip42.trustroots.org';
 const open = ['wss://relay.trustroots.org', 'wss://relay.nomadwiki.org'];
 
-test('signs map notes for the selected audience and gates chat by Trustroots room', async ({
+test('signs map notes for the selected audience and authenticates chat directly to the members relay', async ({
   page,
 }) => {
   const secret = generateSecretKey();
@@ -17,21 +17,13 @@ test('signs map notes for the selected audience and gates chat by Trustroots roo
   const published = [];
   let authCount = 0;
   let allowMemberWrite = false;
-  let access = 403;
+  let acceptAuth = false;
+  const chatReads = [];
   const messages = new Map();
 
   await page.addInitScript({ content: readFileSync(bundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
   await page.route('**/lib/nostr.bundle.js', route => route.abort());
   await page.route('https://unpkg.com/**', (route) => route.abort());
-  await page.route('https://www.trustroots.org/api/tribes/chat/*/access', (route) =>
-    route.fulfill({
-      status: access,
-      headers: {
-        'Access-Control-Allow-Origin': 'http://localhost:8080',
-        'Access-Control-Allow-Credentials': 'true',
-      },
-    }),
-  );
   await page.exposeFunction('testSign', (template) => finalizeEvent(template, secret));
   await page.addInitScript((key) => {
     window.nostr = {
@@ -47,9 +39,13 @@ test('signs map notes for the selected audience and gates chat by Trustroots roo
       const send = (frame) => ws.send(JSON.stringify(frame));
       if (verb === 'AUTH') {
         authCount++;
-        send(['OK', data.id, true, '']);
+        expect(data.kind).toBe(22242);
+        expect(data.tags).toContainEqual(['relay', members]);
+        expect(data.tags).toContainEqual(['challenge', 'test-challenge']);
+        send(['OK', data.id, acceptAuth, acceptAuth ? '' : 'restricted: login denied']);
       } else if (verb === 'REQ') {
         if (filters[0]?.kinds?.includes(1)) {
+          chatReads.push(url);
           for (const event of messages.values()) send(['EVENT', data, event]);
         }
         send(['EOSE', data]);
@@ -63,6 +59,12 @@ test('signs map notes for the selected audience and gates chat by Trustroots roo
   });
   await page.goto('/');
   expect(authCount).toBe(0);
+  await page.getByRole('button', { name: 'Open conversation' }).click();
+  await expect(page.locator('#chat-status')).toContainText('login denied');
+  await expect(page.locator('#chat-form')).toBeHidden();
+  expect(chatReads).toEqual([]);
+  expect(published).toEqual([]);
+  acceptAuth = true;
   await page.getByText('Add map note', { exact: true }).click();
   const note = page.locator('#note-form');
   await note.getByLabel('Location').fill('9F4MFXX6+XX');
@@ -86,16 +88,14 @@ test('signs map notes for the selected audience and gates chat by Trustroots roo
   expect(published[1].event.id).toBe(published[2].event.id);
   await expect(note.getByLabel('Audience')).toHaveValue('members');
 
-  await page.getByRole('button', { name: 'Open conversation' }).click();
-  await expect(page.locator('#chat-status')).toContainText('has not granted access');
-  await expect(page.locator('#chat-form')).toBeHidden();
-  access = 204;
   allowMemberWrite = true;
   await page.locator('#chat-room').selectOption('hackers');
   await page.getByRole('button', { name: 'Open conversation' }).click();
   await page.getByLabel('Message', { exact: true }).fill('Hello circle');
   await page.getByRole('button', { name: 'Post message' }).click();
   await expect(page.locator('#chat-log')).toContainText('Hello circle');
+  expect(chatReads).toContain(members);
+  expect(chatReads.every(url => url === members)).toBe(true);
   expect(published.at(-1)).toMatchObject({
     url: members,
     event: { kind: 1, tags: [['t', 'trustroots-circle-hackers']] },

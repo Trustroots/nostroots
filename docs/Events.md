@@ -225,6 +225,6 @@ open relays. Reading all three sources does not copy events between them.
 Trustroots circle pages use kind 1 with a topic tag. The homepage reuses
 `trustroots-circle-hackers`, `trustroots-circle-hitchhikers`, `radiostr`,
 and `trustroots-volunteering` on the authenticated relay so posts reach the
-original conversation. Before reading or posting, check the signed-in
-account's room access with Trustroots. NIP-07 signs as the member and NIP-42
-authenticates the relay connection.
+original conversation. The NIP-07 signer signs the relay’s NIP-42
+challenge and the member’s messages. Chat reads and writes use that authenticated
+connection. The topic tag selects the conversation.

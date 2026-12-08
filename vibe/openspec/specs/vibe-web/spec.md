@@ -157,7 +157,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 #### Scenario: Community chat
 
 - Show Volunteers, Hackers, Hitchhikers and Radio using the same kind-1 topics and restricted relay as their Trustroots pages.
-- Check the signed-in Trustroots account’s room access before loading messages and before signing a post. Render no conversation when access cannot be confirmed. Link to the corresponding Trustroots page.
+- Use the signer’s NIP-42-authenticated connection to nip42.trustroots.org for topic reads and writes. On authentication failure, keep the conversation closed. Link to the corresponding Trustroots page.
 
 #### Scenario: In-app WebView visit
 

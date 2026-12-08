@@ -117,9 +117,8 @@ test.describe('Nostroots Web hub', () => {
       expect(chat.x + chat.width).toBeLessThanOrEqual(map.x);
       expect(map.x + map.width).toBeLessThanOrEqual(apps.x);
     }
-    for (const name of ['Community apps', 'Wikis', 'Third-party apps']) {
-      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-    }
+    await expect(page.locator('#directory h3').first()).toHaveText('Community apps');
+    await expect(page.locator('#third-party-section + #wikis-section h3')).toBeVisible();
     await expect(page.locator('.hub-nav').getByRole('link', {name:'Mobile app'})).toHaveAttribute('href', 'https://team.trustroots.org/apps/');
     await expect(page.locator('#download-section, .card, .app-qr')).toHaveCount(0);
     await expect(page.locator('#map-filter')).toHaveValue('');
@@ -129,7 +128,11 @@ test.describe('Nostroots Web hub', () => {
     await expect(thirdParty.getByRole('link', { name: 'Bookstr' })).toHaveAttribute('href', 'https://bookstr.xyz/');
     await expect(thirdParty.getByRole('link', { name: 'Birdstar' })).toHaveAttribute('href', 'https://birdstar.app/');
     await expect(thirdParty.locator('a:visible')).toHaveCount(4);
-    await expect(page.locator('#web-experiences-section a:visible')).toHaveCount(5);
+    await expect(page.locator('#web-experiences-section a:visible')).toHaveCount(4);
+    const wordmark = page.getByRole('banner').getByRole('link', { name: 'Trustroots', exact: true });
+    await expect(wordmark).toHaveAttribute('href', 'https://www.trustroots.org/');
+    await expect(wordmark.getByRole('img')).toBeVisible();
+    expect(await wordmark.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
     await expect(page.locator('#browser-extensions-section a')).toHaveCount(1);
   });
 
@@ -192,7 +195,6 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('.hub-nav').getByRole('link', { name: 'Mobile app' })).toBeHidden();
     await expect(page.locator('#web-experiences-heading')).toBeHidden();
     await expect(page.locator('#web-experiences-section .section-lead')).toBeHidden();
-    await expect(page.locator('#trustroots-card')).toBeHidden();
     await expect(page.getByRole('link', { name: /Food Circle/ })).toBeVisible();
     await expect(page.locator('.directory a').filter({ hasText: /Nostroots Web sketch|Squatbridge|Radiostr/ })).toHaveCount(0);
 
@@ -216,9 +218,6 @@ test.describe('Nostroots Web hub', () => {
 
     await page.goto('/');
 
-    const card = page.locator('#trustroots-card');
-    await expect(card).toHaveAttribute('href', 'https://www.trustroots.org/profile/edit/networks');
-    await expect(page.locator('#trustroots-card-description')).toContainText('Manage your classic Trustroots profile, networks, and account settings.');
     await page.getByRole('region', { name: 'Connection status' }).getByRole('button').first().click();
     await page.keyboard.press('Escape');
     await expect(page.locator('#nostr-key-status')).toBeHidden();
@@ -246,9 +245,6 @@ test.describe('Nostroots Web hub', () => {
 
     await page.goto('/');
 
-    const card = page.locator('#trustroots-card');
-    await expect(card).toHaveAttribute('href', 'https://www.trustroots.org/profile/edit/networks');
-    await expect(page.locator('#trustroots-card-description')).toContainText('Manage your classic Trustroots profile, networks, and account settings.');
     await page.getByRole('region', { name: 'Connection status' }).getByRole('button').first().click();
     await page.keyboard.press('Escape');
     await expect(page.locator('#nostr-key-status')).toContainText(/^npub1/);

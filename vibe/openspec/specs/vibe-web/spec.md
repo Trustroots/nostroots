@@ -29,7 +29,7 @@ step for the main pages.
 - **GIVEN** a user opens the Vibe Web root page in a normal browser
 - **WHEN** the page renders and the client is not detected as an in-app WebView
 - **THEN** it MUST act as a hub for Nostroots Web, background information,
-  the community map and chat, classic Trustroots network settings, the mobile app link, and optional
+  the community map and chat, the Trustroots homepage, the mobile app link, and optional
   experimental experiences.
 
 #### Scenario: Concise hub titles
@@ -144,6 +144,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 
 #### Scenario: Root directory
 
+- The root header links the white Trustroots tree and wordmark to https://www.trustroots.org/.
 - The root MUST use grouped text links for web experiences, wikis, third-party apps and desktop extensions.
 - All experimental links MUST be visible on first load in their respective groups.
 - A single Mobile app link leads to https://team.trustroots.org/apps/. The separate app download route remains available.
@@ -175,7 +176,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
   itself as in-app
 - **WHEN** the page renders
 - **THEN** the hub MUST still show the listed community apps;
-  the Trustroots.org link MUST be hidden, and experimental apps and external
+  the header wordmark, experimental apps and external
   third-party links MUST be visible
 - **AND** it MUST hide the hub Mobile app link, background-page download cards that share
   `#download-section`, the hub lead copy, the Web experiences heading and

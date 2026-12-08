@@ -28,7 +28,7 @@ for (const flow of ['QR and app link', 'bunker link']) {
     }));
     await page.route('https://unpkg.com/**', route => route.abort());
     await page.routeWebSocket(/^wss:/, ws => {
-      if (!ws.url().includes('relay.primal.net')) return;
+      if (new URL(ws.url()).origin !== 'wss://relay.primal.net') return;
       const subscriptions = new Map();
       ws.onMessage(raw => {
         const [verb, data, filter] = JSON.parse(raw);

@@ -3,7 +3,6 @@
  * TRUSTROOTS_CIRCLE_SLUG_LIST (lowercase, no ASCII hyphens).
  */
 window.SQUATBRIDGE_CIRCLES = {
-  defaultSelected: ["squatters"],
   slugs: [
     "hosts",
     "hitch",

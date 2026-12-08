@@ -86,3 +86,21 @@ Nostroots.
 - **WHEN** the browser signer is used for that feature
 - **THEN** the signer MUST expose the NIP-44 and/or legacy NIP-04 methods that
   the feature requires.
+
+### Requirement: Squatbridge calendar publishing
+
+The automated bridge MUST sign public Radar occurrences as NIP-52 calendar events under its dedicated identity. All writes MUST target only the public Trustroots and Nomadwiki relays. Each published venue coordinate MUST be represented as a geohash and decimal latitude,longitude, without Plus Code labels.
+
+#### Scenario: Circle assignment follows source evidence
+
+- **WHEN** a bike workshop takes place at a venue Radar marks as a current squat
+- **THEN** its calendar event MUST carry the cyclists and squatters circle labels and topics
+- **AND** a former or unclassified venue MUST contribute no squatters label
+- **AND** an occurrence without matching evidence MUST be publishable without any circle labels.
+
+#### Scenario: Resuming a calendar import
+
+- **WHEN** only one project relay has acknowledged a revision
+- **THEN** the next run MUST retry the pending relay using the same event ID
+- **AND** an explicit Radar withdrawal MUST request deletion of previously published addresses
+- **AND** absence from a search page MUST NOT by itself withdraw an event.

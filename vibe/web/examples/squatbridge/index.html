@@ -680,13 +680,14 @@
   <script src="squatbridge-cache.js"></script>
   <script src="squatbridge-identity.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script>
+  <script type="module">
+import { normalizeMatchText, circleEvidence } from "./circle-rules.js";
 (function () {
   "use strict";
 
   const RADAR_API = "https://radar.squat.net/api/1.2/search/events.json";
   const LOCATIONS = window.SQUATBRIDGE_LOCATIONS || { countries: [], cities: [] };
-  const CIRCLES = window.SQUATBRIDGE_CIRCLES || { slugs: [], defaultSelected: [] };
+  const CIRCLES = window.SQUATBRIDGE_CIRCLES || { slugs: [] };
   const CACHE = window.SQUATBRIDGE_CACHE || null;
   const IDENTITY = window.SQUATBRIDGE_IDENTITY || null;
   const SQUATBRIDGE_RELAYS = [
@@ -709,52 +710,14 @@
   const CITY_FOCUS_ZOOM = 13;
   const COUNTRY_FOCUS_ZOOM = 7;
   const COUNTRY_FOCUS_MAX_ZOOM = 8;
-  const CIRCLE_KEYWORD_RULES = [
-    { circle: "hackers", terms: ["hacker", "hackerspace", "hacklab", "hack the planet", "python", "rust", "linux", "software", "hardware", "meshcore", "machine learning", "computer", "programming", "cryptosprechstunde"] },
-    { circle: "cypherpunks", terms: ["crypto", "cryptography", "encryption", "privacy", "surveillance", "digital security"] },
-    { circle: "musicians", terms: ["music/concert", "concert", "music", "choir", "open mic", "jam session", "jamsession", "orchestra", "song", "strijdliederenkoor"] },
-    { circle: "punks", terms: ["punk", "hardcore", "crust", "dbeat", "ska", "metal"] },
-    { circle: "ravers", terms: ["rave", "techno", "tehno", "electro", "elektro", "dj", "party"] },
-    { circle: "dancers", terms: ["dance", "dancing", "tango", "salsa", "contact improvisation"] },
-    { circle: "veg", terms: ["vegan", "vegetarian", "vegetarisch", "voku", "vokü", "kufa", "küfa"] },
-    { circle: "cooking", terms: ["food", "kitchen", "cooking", "dinner", "lunch", "meal", "eetcafe", "eetcafé"] },
-    { circle: "foodsharing", terms: ["foodsharing", "food sharing", "free food", "volxküche", "volxkuche"] },
-    { circle: "books", terms: ["book", "library", "infoshop", "info shop", "bookfair", "reading group", "lesekreis", "zine"] },
-    { circle: "artists", terms: ["exhibition", "artist", "drawing", "painting", "gallery", "performance art", "artivism", "diy workshop"] },
-    { circle: "filmmakers", terms: ["film", "cinema", "movie", "screening", "documentary"] },
-    { circle: "lgbtq", terms: ["queer", "qtbipoc", "lgbt", "transgender", "dyke", "drag"] },
-    { circle: "feminists", terms: ["feminist", "feminism", "flinta", "flti", "women", "dyke march"] },
-    { circle: "yoga", terms: ["yoga", "somatics", "acupuncture", "cupping"] },
-    { circle: "spirituals", terms: ["meditation", "mindfulness", "ritual", "healing", "wellness"] },
-    { circle: "activists", terms: ["action/protest/camp", "protest", "demo", "solidarity", "solidarisch", "antifa", "anti-fascist", "antifascist", "palestine", "gentrification", "mieten", "rent strike", "climate", "refugee", "mutual aid", "court case", "prisoner", "political prisoner"] },
-    { circle: "anarchists", terms: ["anarchist", "anarchism", "anarcha", "anarcho", "anti-authoritarian"] },
-    { circle: "families", terms: ["children", "children's activity", "kids", "family", "kinder"] },
-    { circle: "cyclists", terms: ["bike", "bicycle", "cycling", "fiets"] },
-    { circle: "runners", terms: ["running", "runner"] },
-    { circle: "skateboarders", terms: ["skate", "skateboard"] },
-    { circle: "gardeners", terms: ["garden", "gardening", "permaculture"] },
-    { circle: "ecoliving", terms: ["ecology", "ecological", "climate", "sustainability", "degrowth"] },
-    { circle: "zerowasters", terms: ["zero waste", "repair cafe", "repair café", "swap", "tausch", "free shop", "free market"] },
-    { circle: "dumpsterdivers", terms: ["dumpster", "freegan"] },
-    { circle: "circus", terms: ["circus", "acrobatics"] },
-    { circle: "jugglers", terms: ["juggling", "juggler"] },
-    { circle: "acroyoga", terms: ["acroyoga", "acro yoga"] },
-    { circle: "slackline", terms: ["slackline"] },
-    { circle: "climbers", terms: ["climbing", "climber"] },
-    { circle: "hikers", terms: ["hiking", "hike", "walk"] },
-    { circle: "sailors", terms: ["sailing", "sailboat"] },
-    { circle: "photographers", terms: ["photo", "photography"] },
-    { circle: "volunteers", terms: ["volunteer", "volunteering"] },
-  ];
+
 
   const state = {
     events: [],
     totalCount: 0,
     selectedNid: null,
     shareEvent: null,
-    selectedCircles: new Set(
-      (CIRCLES.defaultSelected || []).filter((slug) => (CIRCLES.slugs || []).includes(slug))
-    ),
+    selectedCircles: new Set(),
     locationFilter: { type: "city", city: "Berlin", country: "NL" },
     applyingHash: false,
     signer: {
@@ -1010,7 +973,7 @@
     const address = offline?.address || {};
     const dateTime = Array.isArray(raw.date_time) && raw.date_time[0] ? raw.date_time[0] : null;
     const categories = (raw.category || []).map((c) => c.name).filter(Boolean);
-    const tags = (raw.tag || raw.tags || []).map((tag) => tag?.name || tag?.formatted || tag).filter(Boolean);
+    const tags = [...(raw.tag || raw.tags || []), ...(raw.topic || [])].map((tag) => tag?.name || tag?.formatted || tag).filter(Boolean);
     return {
       nid: String(nid),
       title: raw.title || "Untitled event",
@@ -1021,6 +984,7 @@
       startUnix: dateTime?.value ? Number(dateTime.value) : null,
       endUnix: dateTime?.value2 ? Number(dateTime.value2) : null,
       venue: formatVenue(offline),
+      venues: raw.offline || [],
       categories,
       tags,
       city: String(address.locality || "").trim(),
@@ -1037,55 +1001,9 @@
     return lines.join("\n");
   }
 
-  function normalizeMatchText(value) {
-    return String(value || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
-  }
-
-  function addCircleSlug(set, slug) {
-    if ((CIRCLES.slugs || []).includes(slug)) set.add(slug);
-  }
-
-  function getDefaultCircleSlugs() {
-    const defaults = CIRCLES.defaultSelected || [];
-    return defaults.filter((slug) => (CIRCLES.slugs || []).includes(slug));
-  }
-
-  function getEventCircleText(ev) {
-    return normalizeMatchText([
-      ev?.title,
-      ev?.venue,
-      ev?.when,
-      (ev?.categories || []).join(" "),
-      (ev?.tags || []).join(" "),
-      ev?.url,
-    ].join(" "));
-  }
-
-  function escapeRegExp(value) {
-    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  }
-
-  function eventTextMatchesTerm(text, term) {
-    const normalizedTerm = normalizeMatchText(term).trim();
-    if (!normalizedTerm) return false;
-    if (/^[a-z0-9]+$/.test(normalizedTerm)) {
-      return new RegExp("(^|[^a-z0-9])" + escapeRegExp(normalizedTerm) + "([^a-z0-9]|$)").test(text);
-    }
-    return text.includes(normalizedTerm);
-  }
-
   function guessCirclesForEvent(ev) {
-    const selected = new Set(getDefaultCircleSlugs());
-    const text = getEventCircleText(ev);
-    for (const rule of CIRCLE_KEYWORD_RULES) {
-      if (rule.terms.some((term) => eventTextMatchesTerm(text, term))) {
-        addCircleSlug(selected, rule.circle);
-      }
-    }
-    return [...selected].sort();
+    const fields = [ev.title, ...ev.categories, ...ev.tags];
+    return circleEvidence(fields, ev.venues).map(match => match.circle).sort();
   }
 
   function getSelectedCircles() {
@@ -1604,7 +1522,7 @@
 
     const params = new URLSearchParams();
     params.set("limit", "500");
-    params.set("fields", "title,url,date_time,offline,offline:map,offline:address,category,tag");
+    params.set("fields", "title,url,date_time,offline,offline:map,offline:address,offline:squat,category,topic,tag");
     params.set("language", "en");
     if (filterType === "city") {
       params.append("facets[city][]", filterValue);

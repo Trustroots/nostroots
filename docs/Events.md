@@ -228,3 +228,18 @@ and `trustroots-volunteering` on the authenticated relay so posts reach the
 original conversation. The NIP-07 signer signs the relay’s NIP-42
 challenge and the member’s messages. Chat reads and writes use that authenticated
 connection. The topic tag selects the conversation.
+
+## Squatbridge public Radar calendar
+
+The Squatbridge importer mirrors public ongoing and upcoming Radar occurrences worldwide under a dedicated identity. Its only publish destinations are `wss://relay.trustroots.org` and `wss://relay.nomadwiki.org`, including profile metadata (kind 0) and explicit withdrawals (kind 5). Configure either relay in miTi to read the bridge directly. Visibility in miTi's default relay pool depends on what that pool can read.
+
+Timed occurrences use kind 31923 with Unix-second `start`, optional exclusive `end`, and one `D` per covered UTC day. Date-only occurrences use kind 31922 with calendar dates. Both carry a stable `d`, `title`, description, and canonical Radar `r` link. When Radar supplies coordinates the event carries a `g` geohash and repeated `location` tags for the venue name and decimal latitude,longitude. This lets calendar clients position public Radar venues without interpreting Trustroots Plus Code labels. Events without coordinates can still appear in calendar lists. [NIP-52](https://github.com/nostr-protocol/nips/blob/master/52.md)
+
+Circle suggestions use event title, category and organizer tags. A venue whose public Radar `squat` field equals `squat` adds `squatters`. Former or unspecified status contributes no label. Each circle contributes a namespaced `l` and a topic `t`, with one shared `L` namespace. Only events with evidence get circle labels. [Radar venue API example](https://radar.squat.net/api/1.2/location/73732b56-1723-4456-9274-7924bfb152e7.json)
+
+### Publishing and recovery
+
+1. Keep a recovery copy of the dedicated key. Configure the GitHub environment `squatbridge` for the protected default branch. Set environment secret `SQUATBRIDGE_NSEC` and variable `SQUATBRIDGE_PUBKEY` (64 lowercase hex characters). Keep repository variable `SQUATBRIDGE_SYNC_ENABLED` unset during setup.
+2. Run the Squatbridge workflow in `dry-run` mode. It needs no signer. For a local dry run, install the locked dependencies in `vibe/web` and run `node scripts/squatbridge/run.mjs dry-run` there. Review circle evidence and choose an upcoming occurrence with coordinates.
+3. Dispatch `pilot` with that exact occurrence's `d`. Check the signed event on both relays and inspect title, time and pin in miTi, first with default settings and then with a project relay configured. A relay acknowledgement verifies delivery only.
+4. After the pilot, set repository variable `SQUATBRIDGE_SYNC_ENABLED=true` to enable hourly publishing. Unset it to pause. The workflow serializes runs and checkpoints revision metadata and per-relay acknowledgements on the `squatbridge-state` branch. Retain the branch when disabling or redeploying. Retrying an interrupted run uses the same event IDs. Missing search results alone never trigger deletions.

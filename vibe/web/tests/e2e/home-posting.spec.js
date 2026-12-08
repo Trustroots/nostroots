@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures.js';
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve, dirname } from 'node:path';
 
@@ -19,7 +20,7 @@ test('signs map notes for the selected audience and gates chat by Trustroots roo
   let access = 403;
   const messages = new Map();
 
-  await page.addInitScript({ path: bundle });
+  await page.addInitScript({ content: readFileSync(bundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
   await page.route('**/lib/nostr.bundle.js', route => route.abort());
   await page.route('https://unpkg.com/**', (route) => route.abort());
   await page.route('https://www.trustroots.org/api/tribes/chat/*/access', (route) =>

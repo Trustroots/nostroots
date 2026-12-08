@@ -4,6 +4,7 @@ export const PUBLIC = ['wss://relay.trustroots.org', 'wss://relay.nomadwiki.org'
 const connections = new Map();
 
 export async function signer() {
+  if (!window.NostrTools) throw new Error('Could not load Nostr support. Reload and try again.');
   const provider = window.nostr;
   if (!provider?.signEvent) throw new Error('Connect a NIP-07 signer to continue.');
   const key = await provider.getPublicKey();

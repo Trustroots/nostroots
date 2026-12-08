@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures.js';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve, dirname } from 'node:path';
 
@@ -77,7 +78,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
     };
   });
   await page.route('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', (route) => route.abort());
-  await page.addInitScript({ path: nostrBundle });
+  await page.addInitScript({ content: readFileSync(nostrBundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
   await page.route('**/lib/nostr.bundle.js', route => route.abort());
   const connectedRelays = new Set();
   await page.routeWebSocket(/^wss:/, (ws) => {

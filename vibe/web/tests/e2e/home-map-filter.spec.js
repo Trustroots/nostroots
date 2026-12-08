@@ -118,7 +118,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       if (verb !== 'REQ') return;
       if (filter.authors?.includes(calendar.pubkey) && [31922, 31923].every(kind => filter.kinds?.includes(kind))) {
         calendarRequests.add(ws.url().replace(/\/$/, ''));
-        if (ws.url().includes('relay.nomadwiki.org')) ws.send(JSON.stringify(['EVENT', data, calendar]));
+        if (new URL(ws.url()).origin === 'wss://relay.nomadwiki.org') ws.send(JSON.stringify(['EVENT', data, calendar]));
       }
       const response = filter.kinds?.includes(33000) && filter['#L']?.includes('physical-location') ? places : events;
       for (const event of response) ws.send(JSON.stringify(['EVENT', data, event]));

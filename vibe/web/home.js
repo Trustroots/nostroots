@@ -6,10 +6,10 @@ import { connection, currentProvider, disconnectMembers, MEMBERS, PUBLIC, signer
 const $ = (id) => document.getElementById(id);
 const now = () => Math.floor(Date.now() / 1000);
 const rooms = new Map([
-  ['hackers', { topic: 'trustroots-circle-hackers', url: 'https://www.trustroots.org/circles/hackers' }],
-  ['hitchhikers', { topic: 'trustroots-circle-hitchhikers', url: 'https://www.trustroots.org/circles/hitchhikers' }],
-  ['radio', { topic: 'radiostr', url: 'https://www.trustroots.org/circles/radio' }],
-  ['volunteering', { topic: 'trustroots-volunteering', url: 'https://www.trustroots.org/volunteers' }],
+  ['hackers', { circle: 'hackers', topic: 'trustroots-circle-hackers', url: 'https://www.trustroots.org/circles/hackers' }],
+  ['hitchhikers', { circle: 'hitch', topic: 'trustroots-circle-hitchhikers', url: 'https://www.trustroots.org/circles/hitchhikers' }],
+  ['radio', { circle: 'radio', topic: 'radiostr', url: 'https://www.trustroots.org/circles/radio' }],
+  ['volunteering', { circle: '', topic: 'trustroots-volunteering', url: 'https://www.trustroots.org/volunteers' }],
 ]);
 const chatLifetimeSeconds = 28 * 24 * 60 * 60;
 const chatTopics = new Set(Array.from(rooms.values(), room => room.topic));
@@ -158,12 +158,12 @@ function isPersonalHostingNote(event) {
 }
 
 function personalMapCategory(event) {
-  if (isImportedHostOffer(event)) return 'hostings';
+  if (isImportedHostOffer(event)) return 'hosting';
   if (event.kind !== 30397 && event.kind !== 30398) return;
-  if (isPersonalHostingNote(event)) return 'hostings';
+  if (isPersonalHostingNote(event)) return 'hosting';
   const topics = event.tags.filter(([key]) => key === 't').map(([, value]) => value);
-  if (topics.includes('wanttomeet') || /^\s*#wanttomeet\b/i.test(event.content)) return 'meetings';
-  if (topics.includes('signal') && topics.some(topic => ['coffee', 'drinks', 'explore'].includes(topic))) return 'meetings';
+  if (topics.includes('wanttomeet') || /^\s*#wanttomeet\b/i.test(event.content)) return 'meeting';
+  if (topics.includes('signal') && topics.some(topic => ['coffee', 'drinks', 'explore'].includes(topic))) return 'meeting';
 }
 
 function mapProfileKey(event, category = personalMapCategory(event)) {
@@ -203,7 +203,7 @@ function renderPins() {
   let count = 0;
   const records = [...latest.values()].sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
   const usernames = new Map();
-  if (['hostings', 'meetings', 'all'].includes(view)) {
+  if (['hosting', 'meeting', 'all'].includes(view)) {
     for (const event of records) {
       const key = mapProfileKey(event);
       if (!key || usernames.has(key) || expired(event)) continue;
@@ -249,7 +249,7 @@ function renderPins() {
         }
         popup.append(typeof name === 'string' && name || 'Traveler');
       }
-      if (personalCategory === 'meetings' && event.content) popup.append(document.createElement('br'), event.content);
+      if (personalCategory === 'meeting' && event.content) popup.append(document.createElement('br'), event.content);
     } else if (location) {
       const title = document.createElement('strong');
       title.textContent = location.name;
@@ -273,7 +273,7 @@ function renderPins() {
       .bindPopup(popup)
       .addTo(pins);
   }
-  const noun = { all: 'item', hostings: 'hosting offer', meetings: 'meeting', events: 'event', locations: 'location' }[view];
+  const noun = { all: 'item', hosting: 'hosting offer', meeting: 'meeting', events: 'event', locations: 'location' }[view];
   $('map-status').textContent = map
     ? count + ' mapped ' + noun + (count === 1 ? '.' : 's.')
     : 'Could not load the map. You can enter a geohash to post.';
@@ -352,10 +352,14 @@ if (window.L) {
   });
 }
 document.querySelector('.map-views').onchange = () => {
-  updateHomepageHash($('chat-rooms').querySelector('[aria-pressed="true"]').value);
+  updateHomepageHash();
   renderPins();
 };
-$('map-filter').onchange = renderPins;
+$('map-filter').onchange = () => {
+  const circle = $('map-filter').value;
+  selectChatRoom(roomForCircle(circle), circle);
+  updateHomepageHash();
+};
 $('member-map').onclick = async () => {
   try {
     const identity = await getIdentity();
@@ -441,10 +445,16 @@ function resetChat() {
     'Connect your Nostr signer to open a conversation on the Trustroots members relay.';
 }
 let selectedRoom = rooms.get('volunteering');
-function selectChatRoom(slug) {
+function roomForCircle(circle) {
+  for (const [slug, room] of rooms) {
+    if (room.circle === circle) return slug;
+  }
+  return 'volunteering';
+}
+
+function selectChatRoom(slug, circle = rooms.get(slug).circle) {
   const button = [...$('chat-rooms').elements].find(item => item.value === slug);
   const room = rooms.get(slug);
-  const circle = { volunteering: '', hitchhikers: 'hitch' }[slug] ?? slug;
   if (circle) addCircle(circle);
   $('map-filter').value = circle;
   renderPins();
@@ -457,12 +467,15 @@ function selectChatRoom(slug) {
   void readChat();
 }
 
-function updateHomepageHash(slug) {
+function updateHomepageHash() {
   const view = document.querySelector('[name="map-view"]:checked').value;
-  const parts = [];
-  if (slug !== 'volunteering') parts.push(slug);
-  if (view !== 'all') parts.push(view);
-  const hash = parts.length ? '#' + parts.join('/') : '';
+  const circle = $('map-filter').value;
+  const room = roomForCircle(circle);
+  let prefix = '';
+  if (room !== 'volunteering') prefix = room;
+  else if (circle) prefix = 'circle/' + encodeURIComponent(circle);
+  const route = view === 'all' ? prefix : prefix + '/' + view;
+  const hash = route ? '#' + route : '';
   if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
 }
 
@@ -470,15 +483,15 @@ $('chat-rooms').onclick = event => {
   const button = event.target.closest('button');
   if (!button || $('chat-rooms').disabled) return;
   const slug = button.value;
-  updateHomepageHash(slug);
   selectChatRoom(slug);
+  updateHomepageHash();
 };
 
 function restoreHomepageRoute() {
   const route = window.homepageRoute(location.hash);
   if (!route) return;
   document.querySelector('[name="map-view"][value="' + route.view + '"]').checked = true;
-  selectChatRoom(route.room);
+  selectChatRoom(route.room, route.circle);
 }
 window.addEventListener('hashchange', restoreHomepageRoute);
 

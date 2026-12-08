@@ -320,10 +320,10 @@ test.describe('Nostroots Web hub', () => {
   });
 
   test('shares map views alone and with a chat room', async ({ page }) => {
-    await page.goto('/#hostings');
-    await expect(page.getByRole('radio', { name: 'Hostings' })).toBeChecked();
+    await page.goto('/#hosting');
+    await expect(page.getByRole('radio', { name: 'Hosting' })).toBeChecked();
     await page.getByRole('button', { name: 'Hitchhikers', exact: true }).click();
-    await expect(page).toHaveURL(/#hitchhikers\/hostings$/);
+    await expect(page).toHaveURL(/#hitchhikers\/hosting$/);
     await page.getByRole('radio', { name: 'Events' }).check();
     await expect(page).toHaveURL(/#hitchhikers\/events$/);
     await page.reload();
@@ -331,12 +331,34 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#room-name')).toHaveText('Hitchhikers');
     await expect(page.locator('#map-filter')).toHaveValue('hitch');
     await page.getByRole('button', { name: 'Volunteers', exact: true }).click();
+    await expect(page).toHaveURL(/#\/events$/);
+    await page.reload();
+    await expect(page.locator('#map-filter')).toHaveValue('');
+    await expect(page.getByRole('radio', { name: 'Events' })).toBeChecked();
     await page.getByRole('radio', { name: 'Locations' }).check();
-    await expect(page).toHaveURL(/#locations$/);
+    await expect(page).toHaveURL(/#\/locations$/);
     await page.goBack();
     await expect(page.getByRole('radio', { name: 'Events' })).toBeChecked();
     await page.getByRole('radio', { name: 'All', exact: true }).check();
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('shares the selected map circle through view changes and history', async ({ page }) => {
+    await page.goto('/#meetings');
+    await expect(page.getByRole('radio', { name: 'Meeting' })).toBeChecked();
+    const circle = page.locator('#map-filter');
+    await circle.selectOption('punks');
+    await expect(page).toHaveURL(/#circle\/punks\/meeting$/);
+    await page.getByRole('radio', { name: 'Events' }).check();
+    await expect(page).toHaveURL(/#circle\/punks\/events$/);
+    await page.reload();
+    await expect(circle).toHaveValue('punks');
+    await circle.selectOption('hitch');
+    await expect(page).toHaveURL(/#hitchhikers\/events$/);
+    await expect(page.locator('#room-name')).toHaveText('Hitchhikers');
+    await page.goBack();
+    await expect(circle).toHaveValue('punks');
+    await expect(page.locator('#room-name')).toHaveText('Volunteers');
   });
 
   test('redirects legacy root hash routes to the web app', async ({ page }) => {

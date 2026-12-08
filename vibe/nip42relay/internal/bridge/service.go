@@ -8,6 +8,9 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/nbd-wtf/go-nostr"
+	"github.com/trustroots/nostroots/vibe/nip42relay/internal/nip05"
 )
 
 const (
@@ -16,14 +19,18 @@ const (
 )
 
 type Service struct {
-	cfg       Config
-	state     *StateStore
-	github    *GitHubClient
-	matrix    *MatrixClient
-	publisher *NostrPublisher
+	hitchatAuthor func(context.Context, nostr.Event) string
+	cfg           Config
+	state         *StateStore
+	github        *GitHubClient
+	writer        *MatrixClient
+	matrix        *MatrixClient
+	publisher     *NostrPublisher
 
-	matrixRoomID string
-	matrixSelfID string
+	matrixAlias    string
+	matrixSinceKey string
+	matrixRoomID   string
+	matrixSelfID   string
 
 	healthMu        sync.RWMutex
 	lastGitHubRun   time.Time
@@ -39,10 +46,21 @@ func NewService(cfg Config) (*Service, error) {
 	}
 
 	s := &Service{
-		cfg:       cfg,
-		state:     state,
-		github:    NewGitHubClient(cfg.GitHubToken),
-		publisher: NewNostrPublisher(cfg.TargetRelayURL, cfg.AuthRelayURL, cfg.NostrSecretHex),
+		cfg:            cfg,
+		matrixAlias:    MatrixRoomAlias,
+		matrixSinceKey: kvMatrixSince,
+		state:          state,
+		github:         NewGitHubClient(cfg.GitHubToken),
+		publisher:      NewNostrPublisher(cfg.TargetRelayURL, cfg.AuthRelayURL, cfg.NostrSecretHex),
+	}
+	if cfg.Hitchat {
+		if cfg.MatrixWriteToken != "" {
+			s.writer = NewMatrixClient(cfg.MatrixHomeserver, cfg.MatrixWriteToken)
+			resolver := hitchatAuthors{profiles: s.publisher, directory: nip05.Client{BaseURL: "https://www.trustroots.org/.well-known/nostr.json"}}
+			s.hitchatAuthor = resolver.username
+		}
+		s.matrixAlias = HitchatRoomAlias
+		s.matrixSinceKey = "hitchat.sync_since"
 	}
 	if cfg.MatrixAccessToken != "" {
 		s.matrix = NewMatrixClient(cfg.MatrixHomeserver, cfg.MatrixAccessToken)
@@ -77,7 +95,9 @@ func (s *Service) Run(ctx context.Context) error {
 		}
 	}()
 
-	s.runGitHubLoop(ctx)
+	if !s.cfg.Hitchat {
+		s.runGitHubLoop(ctx)
+	}
 	s.runMatrixLoop(ctx)
 
 	<-ctx.Done()
@@ -96,7 +116,7 @@ func (s *Service) preflight(ctx context.Context) error {
 	}
 
 	if s.matrix != nil {
-		roomID, err := s.matrix.ResolveRoomID(probeCtx, MatrixRoomAlias)
+		roomID, err := s.matrix.ResolveRoomID(probeCtx, s.matrixAlias)
 		if err != nil {
 			return fmt.Errorf("matrix room resolve failed: %w", err)
 		}
@@ -108,7 +128,7 @@ func (s *Service) preflight(ctx context.Context) error {
 		}
 		s.matrixSelfID = selfID
 
-		since, ok, err := s.state.GetKV(probeCtx, kvMatrixSince)
+		since, ok, err := s.state.GetKV(probeCtx, s.matrixSinceKey)
 		if err != nil {
 			return fmt.Errorf("matrix state read failed: %w", err)
 		}
@@ -117,7 +137,10 @@ func (s *Service) preflight(ctx context.Context) error {
 			if err != nil {
 				return fmt.Errorf("matrix baseline sync failed: %w", err)
 			}
-			if err := s.state.SetKV(probeCtx, kvMatrixSince, result.NextBatch); err != nil {
+			if s.cfg.Hitchat && !result.Joined {
+				return fmt.Errorf("Matrix account must join %s before starting the bridge", s.matrixAlias)
+			}
+			if err := s.state.SetKV(probeCtx, s.matrixSinceKey, result.NextBatch); err != nil {
 				return fmt.Errorf("matrix baseline token save failed: %w", err)
 			}
 		}
@@ -125,7 +148,7 @@ func (s *Service) preflight(ctx context.Context) error {
 		log.Printf("nostr-ingestor matrix source disabled: MATRIX_ACCESS_TOKEN not set")
 	}
 
-	if s.cfg.GitHubToken == "" {
+	if !s.cfg.Hitchat && s.cfg.GitHubToken == "" {
 		log.Printf("nostr-ingestor github token not set: using unauthenticated GitHub API mode (lower rate limits)")
 	}
 
@@ -154,15 +177,27 @@ func (s *Service) runMatrixLoop(ctx context.Context) {
 		return
 	}
 	go func() {
-		s.runMatrixOnce(ctx)
-		ticker := time.NewTicker(MatrixInterval)
+		run := func() {
+			s.runMatrixOnce(ctx)
+			if s.writer != nil {
+				if err := s.relayToHitchat(ctx); err != nil {
+					log.Printf("Hitchat outbound delivery failed: %v", err)
+				}
+			}
+		}
+		run()
+		interval := MatrixInterval
+		if s.cfg.Hitchat {
+			interval = 15 * time.Second
+		}
+		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				s.runMatrixOnce(ctx)
+				run()
 			}
 		}
 	}()
@@ -235,7 +270,7 @@ func (s *Service) runMatrixOnce(ctx context.Context) {
 	runCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 
-	since, ok, err := s.state.GetKV(runCtx, kvMatrixSince)
+	since, ok, err := s.state.GetKV(runCtx, s.matrixSinceKey)
 	if err != nil {
 		s.setMatrixStatus(runAt, err)
 		log.Printf("nostr-ingestor matrix read state failed: %v", err)
@@ -245,7 +280,12 @@ func (s *Service) runMatrixOnce(ctx context.Context) {
 		since = ""
 	}
 
-	result, err := s.matrix.SyncRoomMessages(runCtx, s.matrixRoomID, since)
+	var result MatrixSyncResult
+	if s.cfg.Hitchat {
+		result, err = s.matrix.hitchatPage(runCtx, s.matrixRoomID, since)
+	} else {
+		result, err = s.matrix.SyncRoomMessages(runCtx, s.matrixRoomID, since)
+	}
 	if err != nil {
 		s.setMatrixStatus(runAt, err)
 		log.Printf("nostr-ingestor matrix sync failed: %v", err)
@@ -266,8 +306,16 @@ func (s *Service) runMatrixOnce(ctx context.Context) {
 			continue
 		}
 
-		note := FormatMatrixNote(msg, MatrixRoomAlias)
-		if err := s.publisher.Publish(runCtx, note); err != nil {
+		if s.cfg.Hitchat {
+			event, valid := hitchatEvent(msg, time.Now())
+			if !valid {
+				continue
+			}
+			err = s.publisher.publishEvent(runCtx, event)
+		} else {
+			err = s.publisher.Publish(runCtx, FormatMatrixNote(msg, s.matrixAlias))
+		}
+		if err != nil {
 			s.setMatrixStatus(runAt, err)
 			log.Printf("nostr-ingestor matrix publish failed: %v", err)
 			return
@@ -279,7 +327,7 @@ func (s *Service) runMatrixOnce(ctx context.Context) {
 		}
 	}
 
-	if err := s.state.SetKV(runCtx, kvMatrixSince, result.NextBatch); err != nil {
+	if err := s.state.SetKV(runCtx, s.matrixSinceKey, result.NextBatch); err != nil {
 		s.setMatrixStatus(runAt, err)
 		log.Printf("nostr-ingestor matrix token save failed: %v", err)
 		return

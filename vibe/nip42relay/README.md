@@ -69,3 +69,26 @@ Optional:
 
 The upstream strfry relay should not be exposed publicly in production. Public
 clients should connect only to `nip42relay`.
+
+### Hitchat
+
+The optional `hitchat-bridge` Compose service reads new text messages from
+`#hitchat:hitchhiking.org` and publishes them to the Hitchhikers topic on
+`wss://nip42.trustroots.org`. Set `HITCHAT_MATRIX_ACCESS_TOKEN` for a Matrix
+account joined to the room, and `HITCHAT_NSEC` for a dedicated Trustroots-linked
+bridge signer. Set `HITCHAT_MATRIX_HOMESERVER` if the account belongs to a
+different homeserver. Start it with `docker compose --profile hitchat up -d --build hitchat-bridge`.
+
+The first start begins at the current room position. Subsequent runs resume from
+the hitchat-data volume. Readers see the bridge as the author. Each note links to
+its source and requests expiration 28 days after the original message. The bridge
+only forwards new text messages. Matrix redactions and edits do not update a
+published note. Production relay deletion after expiry has not been verified.
+
+For two-way delivery, supply a joined Matrix writer using
+`HITCHAT_MATRIX_WRITE_ACCESS_TOKEN`. Production uses `@trustroots:hitchhiking.org` (Trustroots bridge) for both Matrix roles. On the Hitchat host, pass `--env-file ~/.config/hitchat-bridge/matrix.env` to `docker compose` and supply the Trustroots-linked Nostr signer separately. With a writer
+configured, it forwards explicitly addressed Hitchhikers posts to the Matrix room.
+Matrix receives the signed note ID as its transaction ID and the bridge records
+the returned Matrix event ID in its state volume. Keep the writer device and
+volume across restarts. Only the original text is delivered in each direction.
+Forwarded text starts with `trustroots.org/profile/<username>` when the bridge verifies the author. Matrix renders the profile as a link. If verification is unavailable, the message carries the generic Nostroots label.

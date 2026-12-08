@@ -154,4 +154,19 @@ test('signs map notes for the selected audience and authenticates chat directly 
   await expect(page.locator('#chat-log li').filter({ hasText: 'From impersonator' }).getByRole('img', { name: 'Signed with personal key' })).toHaveAttribute('title', 'Signed with personal key');
   await expect(page.locator('#chat-log')).not.toContainText(oldMessage.content);
   await expect(page.locator('#chat-log li').filter({ hasText: 'From impersonator' }).locator('.chat-author-key')).toHaveText(/^npub1/);
+
+  await page.getByRole('button', { name: 'Hitchhikers', exact: true }).click();
+  const destination = page.getByRole('checkbox', { name: 'Also send to Hitchat (Matrix and Signal)' });
+  await expect(destination).not.toBeChecked();
+  for (const share of [false, true]) {
+    const content = share ? 'Heading to Hitchat' : 'Just the circle';
+    if (share) await destination.check();
+    await page.getByLabel('Message', { exact: true }).fill(content);
+    await page.getByRole('button', { name: 'Post message' }).click();
+    await expect(page.locator('#chat-log')).toContainText(content);
+    expect(published.at(-1).event.tags.some(tag =>
+      JSON.stringify(tag) === JSON.stringify(['l', '#hitchat:hitchhiking.org', 'org.trustroots:bridge-to']),
+    )).toBe(share);
+    await expect(destination).not.toBeChecked();
+  }
 });

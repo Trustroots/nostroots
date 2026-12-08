@@ -33,6 +33,21 @@ services:
     volumes:
       - nip42relay-data:/data
 
+  hitchat-bridge:
+    profiles: ["hitchat"]
+    build: .
+    command: ["nostr-ingestor", "hitchat"]
+    restart: unless-stopped
+    environment:
+      NSEC: "${HITCHAT_NSEC:-}"
+      MATRIX_ACCESS_TOKEN: "${HITCHAT_MATRIX_ACCESS_TOKEN:-}"
+      MATRIX_WRITE_ACCESS_TOKEN: "${HITCHAT_MATRIX_WRITE_ACCESS_TOKEN:-}"
+      BRIDGE_MATRIX_HOMESERVER: "${HITCHAT_MATRIX_HOMESERVER:-https://matrix.hitchhiking.org}"
+      BRIDGE_TARGET_RELAY_URL: "wss://nip42.trustroots.org"
+      BRIDGE_STATE_PATH: "/data/hitchat.db"
+    volumes:
+      - hitchat-data:/data
+
   strfry:
     image: ghcr.io/hoytech/strfry:latest
     volumes:
@@ -40,5 +55,6 @@ services:
       - strfry-data:/app/strfry-db
 
 volumes:
+  hitchat-data:
   nip42relay-data:
   strfry-data:

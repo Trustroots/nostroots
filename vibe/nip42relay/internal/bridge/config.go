@@ -22,16 +22,19 @@ const (
 	GithubInterval  = time.Hour
 	GithubLookback  = 24 * time.Hour
 
-	MatrixRoomAlias = "#nostroots:matrix.org"
-	MatrixInterval  = 5 * time.Minute
+	MatrixRoomAlias  = "#nostroots:matrix.org"
+	HitchatRoomAlias = "#hitchat:hitchhiking.org"
+	MatrixInterval   = 5 * time.Minute
 
 	TargetChannelSlug = "nostrootsdev"
 	HealthListenAddr  = ":8043"
 )
 
 type Config struct {
+	Hitchat           bool
 	NostrSecretHex    string
 	GitHubToken       string
+	MatrixWriteToken  string
 	MatrixAccessToken string
 	MatrixHomeserver  string
 	TargetRelayURL    string
@@ -71,6 +74,7 @@ func LoadConfigFromEnv() (Config, error) {
 		NostrSecretHex:    hexSK,
 		GitHubToken:       gh,
 		MatrixAccessToken: mx,
+		MatrixWriteToken:  strings.TrimSpace(os.Getenv("MATRIX_WRITE_ACCESS_TOKEN")),
 		MatrixHomeserver:  strings.TrimRight(env("BRIDGE_MATRIX_HOMESERVER", DefaultMatrixHomeserver), "/"),
 		TargetRelayURL:    env("BRIDGE_TARGET_RELAY_URL", DefaultTargetRelayURL),
 		StatePath:         env("BRIDGE_STATE_PATH", DefaultStatePath),

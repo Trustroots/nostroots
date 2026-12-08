@@ -1,3 +1,4 @@
+import { hackerLocation } from './home-hackerspaces.js';
 import { decodePlusCodeArea } from './food/plus-code.js';
 import { containsNsec, decodeGeohash, encodeGeohash } from './food/food-event.js';
 import { connection, currentProvider, disconnectMembers, MEMBERS, PUBLIC, signer } from './home-relay.js';
@@ -134,12 +135,12 @@ function renderPins() {
     )
       latest.set(address, event);
   }
-  const profilesView = document.querySelector('[name="map-view"]:checked').value === 'profiles';
+  const view = document.querySelector('[name="map-view"]:checked').value;
   const plotted = new Set();
   let count = 0;
   const records = [...latest.values()].sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
   const usernames = new Map();
-  if (profilesView) {
+  if (view === 'profiles' || view === 'all') {
     for (const event of records) {
       const key = mapProfileKey(event);
       if (!key || usernames.has(key) || expired(event)) continue;
@@ -149,13 +150,17 @@ function renderPins() {
   }
   for (const event of records) {
     const profileKey = mapProfileKey(event);
-    if (Boolean(profileKey) !== profilesView) continue;
+    const location = event.kind === 33000 ? hackerLocation(event) : undefined;
+    if (event.kind === 33000 && !location) continue;
+    const category = location ? 'locations' : profileKey ? 'profiles' : 'events';
+    if (view !== 'all' && view !== category) continue;
     if (expired(event)) continue;
     if (event.kind === 30398 && all.has(tag(event, 'e'))) continue;
     const circles = labels(event, namespace);
+    if (location && !circles.includes('hackers')) circles.push('hackers');
     circles.forEach(addCircle);
     if ($('map-filter').value && !circles.includes($('map-filter').value)) continue;
-    const coordinates = position(event);
+    const coordinates = location?.coordinates || position(event);
     if (!coordinates || (profileKey && plotted.has(profileKey))) continue;
     if (profileKey) plotted.add(profileKey);
     count++;
@@ -179,6 +184,13 @@ function renderPins() {
         }
         popup.append(typeof name === 'string' && name || 'Traveler');
       }
+    } else if (location) {
+      const title = document.createElement('strong');
+      title.textContent = location.name;
+      popup.append(title);
+      const address = tag(event, 'address');
+      if (address) popup.append(document.createElement('br'), address);
+      popup.append(document.createElement('br'), 'SpaceAPI-reported hackerspace');
     } else popup.append(event.content || tag(event, 'title') || 'Map event');
     if (circles.length) popup.append(document.createElement('br'), circles.join(' · '));
     window.L.circleMarker(coordinates, {
@@ -190,7 +202,7 @@ function renderPins() {
       .bindPopup(popup)
       .addTo(pins);
   }
-  const noun = profilesView ? 'profile' : 'event';
+  const noun = { all: 'item', profiles: 'profile', events: 'event', locations: 'location' }[view];
   $('map-status').textContent = map
     ? count + ' mapped ' + noun + (count === 1 ? '.' : 's.')
     : 'Could not load the map. You can enter a geohash to post.';
@@ -199,7 +211,10 @@ function renderPins() {
 function remember(url, events) {
   if (!seen.has(url)) seen.set(url, new Map());
   for (const event of events) {
-    if (profileKinds.includes(event.kind) || position(event)) seen.get(url).set(event.id, event);
+    // Keep replacement place records even when their coordinates have been withdrawn.
+    if (event.kind === 33000 && !PUBLIC.includes(url)) continue;
+    if (event.kind === 33000 || profileKinds.includes(event.kind) || position(event))
+      seen.get(url).set(event.id, event);
   }
 }
 
@@ -221,7 +236,8 @@ async function readMap(url) {
   const relay = await connection(url, identity);
   // Query each stream separately so busy relays cannot crowd out labelled map events.
   const streams = [{ '#L': ['open-location-code'] }, { kinds: [30397, 30398] }, { kinds: profileKinds }, {}];
-  const pages = await Promise.all(streams.map(filter => relay.query([{ ...filter, limit: 150 }])));
+  if (PUBLIC.includes(url)) streams.push({ kinds: [33000], '#L': ['physical-location'], limit: 1000 });
+  const pages = await Promise.all(streams.map(filter => relay.query([{ limit: 150, ...filter }])));
   if (identity && identity !== member && identity.key !== member?.key) return;
   remember(url, pages.flat());
   renderPins();

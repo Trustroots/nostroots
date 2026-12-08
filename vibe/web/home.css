@@ -108,7 +108,7 @@ body {
 #chat-form label { gap: .3rem; color: var(--muted); font-size: .8rem; }
 #chat-form textarea { min-height: 2.75rem; max-height: 8rem; resize: vertical; border-radius: .55rem; background: white; }
 #chat-form button { align-self: end; min-height: 2.75rem; border-radius: .55rem; padding-inline: .85rem; }
-.map-views { width: fit-content; display: flex; margin-bottom: .75rem; background: #eaf1ee; padding: 3px; border-radius: .55rem; }
+.map-views { width: fit-content; max-width: 100%; display: flex; flex-wrap: wrap; margin-bottom: .75rem; background: #eaf1ee; padding: 3px; border-radius: .55rem; }
 .map-views label { position: relative; cursor: pointer; }
 .map-views input { position: absolute; opacity: 0; }
 .map-views span { display: block; padding: .5rem 1rem; border-radius: .4rem; }

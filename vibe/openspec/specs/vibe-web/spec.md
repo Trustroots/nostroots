@@ -156,7 +156,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 
 #### Scenario: Community map
 
-- A Profiles / Events switch changes the marker layer in place, retaining the viewport and selected circle. Profiles include geolocated profiles and imported host offers with a profile subject. Events include map notes and calendar entries.
+- An All / Profiles / Events / Locations switch changes the marker layer in place, retaining the viewport and selected circle. Profiles include geolocated profiles and imported host offers with a profile subject. Events include map notes and calendar entries. Locations show current SpaceAPI-reported hackerspaces from the public Trustroots and Nomadwiki relays, matching the Hackers circle. They appear under the hackers circle filter. All is selected initially and combines the three layers.
 
 - Show geolocated events from the Trustroots and Nomadwiki open relays and, after NIP-42 authentication, the restricted Trustroots relay. Combine copies and allow filtering by a Trustroots circle, initially showing all circles and untagged events.
 - Members can sign kind 30397 map notes with NIP-07, using a single geohash `g` location tag and an optional trustroots-circle label. Default each new note to the restricted relay. Explicit public publication sends one signed event to both open relays and reports each acknowledgement. Rejection must preserve the draft and never switch its audience.

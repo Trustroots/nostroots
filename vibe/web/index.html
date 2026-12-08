@@ -37,11 +37,17 @@
   <link rel="stylesheet" href="site-typography.css">
   <script defer src="analytics.js"></script>
   <script>
+    function homepageRoute(hash) {
+      const match = /^#(hackers|hitchhikers|radio)(?:\/(profiles|events|locations))?$/.exec(hash);
+      if (match) return { room: match[1], view: match[2] || 'all' };
+      if (/^#(profiles|events|locations)$/.test(hash)) return { room: 'volunteering', view: hash.slice(1) };
+      if (!hash) return { room: 'volunteering', view: 'all' };
+    }
     (function () {
       var path = window.location.pathname.replace(/\/index\.html$/, '/');
       var isRoot = path === '/' || path === '';
       if (!isRoot) return;
-      if (['#hackers', '#hitchhikers', '#radio'].includes(window.location.hash)) return;
+      if (window.location.hash && homepageRoute(window.location.hash)) return;
       if (!window.location.hash && !window.location.search) return;
       window.location.replace('/web/' + window.location.search + window.location.hash);
     })();

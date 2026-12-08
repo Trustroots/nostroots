@@ -165,7 +165,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 
 - List conversations beside the message pane on desktop and above it on mobile. Open Volunteers automatically when chat comes into view with a signer available, and load a selected room immediately.
 
-- Selecting Hackers, Hitchhikers or Radio sets the homepage fragment and matching map circle. Direct links and browser history restore the selection. Volunteers uses the unfiltered map and the homepage URL without a fragment.
+- Selecting Hackers, Hitchhikers or Radio sets the homepage fragment and matching map circle. Direct links and browser history restore the selection. Volunteers uses all circles and omits the room from the fragment. Map views use `#profiles`, `#events`, or `#locations`, optionally following a room slug as in `#hitchhikers/events`. All omits the view segment.
 - Show Volunteers, Hackers, Hitchhikers and Radio using the same kind-1 topics and restricted relay as their Trustroots pages.
 - Place an icon-only send button beside the message field on desktop and mobile. Give both controls accessible names and omit the visible field label.
 - Each chat message identifies the signing key as Trustroots or personal by comparison with the published service key. Show the Trustroots tree for the service key, a key icon for personal signatures and a question mark if the lookup fails. Provide the signer text on hover and as the accessible name.

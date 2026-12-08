@@ -340,7 +340,10 @@ if (window.L) {
     pickedPin = window.L.circleMarker(latlng, { color: '#ae531b', radius: 8 }).addTo(map);
   });
 }
-document.querySelector('.map-views').onchange = renderPins;
+document.querySelector('.map-views').onchange = () => {
+  updateHomepageHash($('chat-rooms').querySelector('[aria-pressed="true"]').value);
+  renderPins();
+};
 $('map-filter').onchange = renderPins;
 $('member-map').onclick = async () => {
   try {
@@ -443,20 +446,30 @@ function selectChatRoom(slug) {
   void readChat();
 }
 
+function updateHomepageHash(slug) {
+  const view = document.querySelector('[name="map-view"]:checked').value;
+  const parts = [];
+  if (slug !== 'volunteering') parts.push(slug);
+  if (view !== 'all') parts.push(view);
+  const hash = parts.length ? '#' + parts.join('/') : '';
+  if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
+}
+
 $('chat-rooms').onclick = event => {
   const button = event.target.closest('button');
   if (!button || $('chat-rooms').disabled) return;
   const slug = button.value;
-  const hash = slug === 'volunteering' ? '' : '#' + slug;
-  if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
+  updateHomepageHash(slug);
   selectChatRoom(slug);
 };
 
-function restoreChatRoom() {
-  const slug = location.hash.slice(1) || 'volunteering';
-  if (rooms.has(slug)) selectChatRoom(slug);
+function restoreHomepageRoute() {
+  const route = window.homepageRoute(location.hash);
+  if (!route) return;
+  document.querySelector('[name="map-view"][value="' + route.view + '"]').checked = true;
+  selectChatRoom(route.room);
 }
-window.addEventListener('hashchange', restoreChatRoom);
+window.addEventListener('hashchange', restoreHomepageRoute);
 
 const chatProfiles = new Map();
 let serviceKeyRequest;
@@ -616,7 +629,7 @@ const chatObserver = new IntersectionObserver(entries => {
     void readChat();
   }
 });
-if (rooms.has(location.hash.slice(1))) restoreChatRoom();
+if (location.hash && window.homepageRoute(location.hash)) restoreHomepageRoute();
 else chatObserver.observe($('chat-heading'));
 window.addEventListener('nostr:accountChanged', () => void readChat());
 window.addEventListener('nostr:ready', () => {

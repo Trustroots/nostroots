@@ -17,7 +17,8 @@ body {
   background: white;
   font: 400 14px / 1.42857143 var(--typo-font);
 }
-.hub { width: 100%; margin: auto; padding: 2rem clamp(1rem, 2vw, 2.5rem) 0; }
+.hub { width: 100%; margin: auto; padding: .75rem clamp(1rem, 2vw, 2.5rem) 0; }
+.hub > p { margin: 0 0 .65rem; color: var(--muted); }
 .hub h2 { font-size: min(calc(1.325rem + 0.9vw), 2rem); }
 .hub h2 { margin: 1.5rem 0 .75rem; }
 .hub section { margin-bottom: 1.5rem; }
@@ -127,6 +128,7 @@ body {
   .chat-column { grid-area: chat; }
   .map-column { grid-area: map; }
   #directory { grid-area: apps; }
+  #directory > section:first-child h3 { margin-top: 0; }
 }
 @media (max-width: 42rem) {
   .messenger { grid-template-columns: minmax(0, 1fr); }
@@ -159,7 +161,6 @@ html.is-in-nostroots-browser .mobile-app-link { display: none !important; }
 .trustroots-home img { display: block; }
 @media (max-width: 640px) {
   #browser-extensions-section { display: none; }
-  .hub { padding-top: 1rem; }
   .header-inner { flex-wrap: wrap; gap: .35rem .75rem; }
   .header .hub-nav { max-width: 100%; flex-wrap: wrap; gap: .65rem; }
   .header .hub-nav a { white-space: nowrap; }

@@ -144,7 +144,7 @@ function profileLink(username) {
 }
 
 function isImportedHostOffer(event) {
-  return event.kind === 30398 && (tag(event, 'd') || '').startsWith('trustroots:offer:');
+  return (event.kind === 30391 || event.kind === 30398) && (tag(event, 'd') || '').startsWith('trustroots:offer:');
 }
 
 function isPersonalHostingNote(event) {
@@ -156,11 +156,19 @@ function isPersonalHostingNote(event) {
     /\b(?:i (?:can|am (?:available|happy|able) to)|i['’]m (?:available|happy|able) to|we (?:can|are (?:available|happy|able) to)) host (?:you|travel(?:l)?ers|guests|visitors|people)\b/i.test(event.content);
 }
 
-function mapProfileKey(event) {
+function personalMapCategory(event) {
+  if (isImportedHostOffer(event)) return 'hostings';
+  if (event.kind !== 30397 && event.kind !== 30398) return;
+  if (isPersonalHostingNote(event)) return 'hostings';
+  const topics = event.tags.filter(([key]) => key === 't').map(([, value]) => value);
+  if (topics.includes('wanttomeet') || /^\s*#wanttomeet\b/i.test(event.content)) return 'meetings';
+  if (topics.includes('signal') && topics.some(topic => ['coffee', 'drinks', 'explore'].includes(topic))) return 'meetings';
+}
+
+function mapProfileKey(event, category = personalMapCategory(event)) {
   if (event.kind === 30390) return tag(event, 'p') || tag(event, 'd') || event.pubkey;
   if (profileKinds.includes(event.kind)) return event.pubkey;
-  if (event.kind !== 30397 && event.kind !== 30398) return;
-  if (!isImportedHostOffer(event) && !isPersonalHostingNote(event)) return;
+  if (!category) return;
   if (event.kind === 30397) return event.pubkey;
   const subject = tag(event, 'p');
   if (subject) return subject;
@@ -194,7 +202,7 @@ function renderPins() {
   let count = 0;
   const records = [...latest.values()].sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
   const usernames = new Map();
-  if (view === 'profiles' || view === 'all') {
+  if (['hostings', 'meetings', 'all'].includes(view)) {
     for (const event of records) {
       const key = mapProfileKey(event);
       if (!key || usernames.has(key) || expired(event)) continue;
@@ -203,10 +211,11 @@ function renderPins() {
     }
   }
   for (const event of records) {
-    const profileKey = mapProfileKey(event);
+    const personalCategory = personalMapCategory(event);
+    const profileKey = mapProfileKey(event, personalCategory);
     const location = event.kind === 33000 ? hackerLocation(event) : undefined;
     if (event.kind === 33000 && !location) continue;
-    const category = location ? 'locations' : profileKey ? 'profiles' : 'events';
+    const category = personalCategory || (location ? 'locations' : profileKey ? 'profiles' : 'events');
     if (view !== 'all' && view !== category) continue;
     if (expired(event)) continue;
     if (event.kind === 30398 && all.has(tag(event, 'e'))) continue;
@@ -239,6 +248,7 @@ function renderPins() {
         }
         popup.append(typeof name === 'string' && name || 'Traveler');
       }
+      if (personalCategory === 'meetings' && event.content) popup.append(document.createElement('br'), event.content);
     } else if (location) {
       const title = document.createElement('strong');
       title.textContent = location.name;
@@ -262,7 +272,7 @@ function renderPins() {
       .bindPopup(popup)
       .addTo(pins);
   }
-  const noun = { all: 'item', profiles: 'profile', events: 'event', locations: 'location' }[view];
+  const noun = { all: 'item', hostings: 'hosting offer', meetings: 'meeting', events: 'event', locations: 'location' }[view];
   $('map-status').textContent = map
     ? count + ' mapped ' + noun + (count === 1 ? '.' : 's.')
     : 'Could not load the map. You can enter a geohash to post.';
@@ -340,7 +350,10 @@ if (window.L) {
     pickedPin = window.L.circleMarker(latlng, { color: '#ae531b', radius: 8 }).addTo(map);
   });
 }
-document.querySelector('.map-views').onchange = renderPins;
+document.querySelector('.map-views').onchange = () => {
+  updateHomepageHash($('chat-rooms').querySelector('[aria-pressed="true"]').value);
+  renderPins();
+};
 $('map-filter').onchange = renderPins;
 $('member-map').onclick = async () => {
   try {
@@ -443,20 +456,30 @@ function selectChatRoom(slug) {
   void readChat();
 }
 
+function updateHomepageHash(slug) {
+  const view = document.querySelector('[name="map-view"]:checked').value;
+  const parts = [];
+  if (slug !== 'volunteering') parts.push(slug);
+  if (view !== 'all') parts.push(view);
+  const hash = parts.length ? '#' + parts.join('/') : '';
+  if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
+}
+
 $('chat-rooms').onclick = event => {
   const button = event.target.closest('button');
   if (!button || $('chat-rooms').disabled) return;
   const slug = button.value;
-  const hash = slug === 'volunteering' ? '' : '#' + slug;
-  if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
+  updateHomepageHash(slug);
   selectChatRoom(slug);
 };
 
-function restoreChatRoom() {
-  const slug = location.hash.slice(1) || 'volunteering';
-  if (rooms.has(slug)) selectChatRoom(slug);
+function restoreHomepageRoute() {
+  const route = window.homepageRoute(location.hash);
+  if (!route) return;
+  document.querySelector('[name="map-view"][value="' + route.view + '"]').checked = true;
+  selectChatRoom(route.room);
 }
-window.addEventListener('hashchange', restoreChatRoom);
+window.addEventListener('hashchange', restoreHomepageRoute);
 
 const chatProfiles = new Map();
 let serviceKeyRequest;
@@ -616,7 +639,7 @@ const chatObserver = new IntersectionObserver(entries => {
     void readChat();
   }
 });
-if (rooms.has(location.hash.slice(1))) restoreChatRoom();
+if (location.hash && window.homepageRoute(location.hash)) restoreHomepageRoute();
 else chatObserver.observe($('chat-heading'));
 window.addEventListener('nostr:accountChanged', () => void readChat());
 window.addEventListener('nostr:ready', () => {

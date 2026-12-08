@@ -17,7 +17,8 @@ body {
   background: white;
   font: 400 14px / 1.42857143 var(--typo-font);
 }
-.hub { width: 100%; margin: auto; padding: 2rem clamp(1rem, 2vw, 2.5rem) 0; }
+.hub { width: 100%; margin: auto; padding: .75rem clamp(1rem, 2vw, 2.5rem) 0; }
+.hub > p { margin: 0 0 .65rem; color: var(--muted); }
 .hub h2 { font-size: min(calc(1.325rem + 0.9vw), 2rem); }
 .hub h2 { margin: 1.5rem 0 .75rem; }
 .hub section { margin-bottom: 1.5rem; }
@@ -116,7 +117,7 @@ body {
 #chat-form { grid-area: composer; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .55rem; max-width: none; margin: .75rem 0 0; padding-top: .75rem; border-top: 1px solid var(--line); }
 #chat-form textarea { min-width: 0; min-height: 2.75rem; max-height: 8rem; resize: vertical; border-radius: .55rem; background: white; }
 #chat-form button { display: grid; place-items: center; align-self: end; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: .55rem; }
-.map-views { width: fit-content; display: flex; margin-bottom: .75rem; background: #eaf1ee; padding: 3px; border-radius: .55rem; }
+.map-views { width: fit-content; max-width: 100%; display: flex; flex-wrap: wrap; margin-bottom: .75rem; background: #eaf1ee; padding: 3px; border-radius: .55rem; }
 .map-views label { position: relative; cursor: pointer; }
 .map-views input { position: absolute; opacity: 0; }
 .map-views span { display: block; padding: .5rem 1rem; border-radius: .4rem; }
@@ -127,6 +128,7 @@ body {
   .chat-column { grid-area: chat; }
   .map-column { grid-area: map; }
   #directory { grid-area: apps; }
+  #directory > section:first-child h3 { margin-top: 0; }
 }
 @media (max-width: 42rem) {
   .messenger { grid-template-columns: minmax(0, 1fr); }
@@ -159,7 +161,6 @@ html.is-in-nostroots-browser .mobile-app-link { display: none !important; }
 .trustroots-home img { display: block; }
 @media (max-width: 640px) {
   #browser-extensions-section { display: none; }
-  .hub { padding-top: 1rem; }
   .header-inner { flex-wrap: wrap; gap: .35rem .75rem; }
   .header .hub-nav { max-width: 100%; flex-wrap: wrap; gap: .65rem; }
   .header .hub-nav a { white-space: nowrap; }

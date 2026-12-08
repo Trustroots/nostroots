@@ -319,6 +319,26 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#room-name')).toHaveText('Hackers');
   });
 
+  test('shares map views alone and with a chat room', async ({ page }) => {
+    await page.goto('/#hostings');
+    await expect(page.getByRole('radio', { name: 'Hostings' })).toBeChecked();
+    await page.getByRole('button', { name: 'Hitchhikers', exact: true }).click();
+    await expect(page).toHaveURL(/#hitchhikers\/hostings$/);
+    await page.getByRole('radio', { name: 'Events' }).check();
+    await expect(page).toHaveURL(/#hitchhikers\/events$/);
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Events' })).toBeChecked();
+    await expect(page.locator('#room-name')).toHaveText('Hitchhikers');
+    await expect(page.locator('#map-filter')).toHaveValue('hitch');
+    await page.getByRole('button', { name: 'Volunteers', exact: true }).click();
+    await page.getByRole('radio', { name: 'Locations' }).check();
+    await expect(page).toHaveURL(/#locations$/);
+    await page.goBack();
+    await expect(page.getByRole('radio', { name: 'Events' })).toBeChecked();
+    await page.getByRole('radio', { name: 'All', exact: true }).check();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   test('redirects legacy root hash routes to the web app', async ({ page }) => {
     await page.goto('/#stats');
 

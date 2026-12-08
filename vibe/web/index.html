@@ -37,11 +37,17 @@
   <link rel="stylesheet" href="site-typography.css">
   <script defer src="analytics.js"></script>
   <script>
+    function homepageRoute(hash) {
+      const match = /^#(hackers|hitchhikers|radio)(?:\/(hostings|meetings|events|locations))?$/.exec(hash);
+      if (match) return { room: match[1], view: match[2] || 'all' };
+      if (/^#(hostings|meetings|events|locations)$/.test(hash)) return { room: 'volunteering', view: hash.slice(1) };
+      if (!hash) return { room: 'volunteering', view: 'all' };
+    }
     (function () {
       var path = window.location.pathname.replace(/\/index\.html$/, '/');
       var isRoot = path === '/' || path === '';
       if (!isRoot) return;
-      if (['#hackers', '#hitchhikers', '#radio'].includes(window.location.hash)) return;
+      if (window.location.hash && homepageRoute(window.location.hash)) return;
       if (!window.location.hash && !window.location.search) return;
       window.location.replace('/web/' + window.location.search + window.location.hash);
     })();
@@ -88,7 +94,8 @@
     <section class="map-column" aria-label="Map">
       <div class="map-views" role="group" aria-label="Map view">
         <label><input type="radio" name="map-view" value="all" checked><span>All</span></label>
-        <label><input type="radio" name="map-view" value="profiles"><span>Profiles</span></label>
+        <label><input type="radio" name="map-view" value="hostings"><span>Hostings</span></label>
+        <label><input type="radio" name="map-view" value="meetings"><span>Meetings</span></label>
         <label><input type="radio" name="map-view" value="events"><span>Events</span></label>
         <label><input type="radio" name="map-view" value="locations"><span>Locations</span></label>
       </div>

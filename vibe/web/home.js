@@ -147,12 +147,20 @@ function isImportedHostOffer(event) {
   return event.kind === 30398 && (tag(event, 'd') || '').startsWith('trustroots:offer:');
 }
 
+function isPersonalHostingNote(event) {
+  const topics = event.tags.filter(([key]) => key === 't').map(([, value]) => value);
+  if (topics.some(topic => topic === 'hosting' || topic === 'hostingoffers')) return true;
+  if (topics.length || (tag(event, 'd') || '').includes('squatbridge:radar:')) return false;
+  // Older map notes can carry hosting intent only in the member's text.
+  return /^\s*#hosting\b/i.test(event.content) ||
+    /\b(?:i (?:can|am (?:available|happy|able) to)|i['’]m (?:available|happy|able) to|we (?:can|are (?:available|happy|able) to)) host (?:you|travel(?:l)?ers|guests|visitors|people)\b/i.test(event.content);
+}
+
 function mapProfileKey(event) {
   if (event.kind === 30390) return tag(event, 'p') || tag(event, 'd') || event.pubkey;
   if (profileKinds.includes(event.kind)) return event.pubkey;
   if (event.kind !== 30397 && event.kind !== 30398) return;
-  const hosting = event.tags.some(([k, v]) => k === 't' && (v === 'hosting' || v === 'hostingoffers'));
-  if (!hosting && !isImportedHostOffer(event)) return;
+  if (!isImportedHostOffer(event) && !isPersonalHostingNote(event)) return;
   if (event.kind === 30397) return event.pubkey;
   const subject = tag(event, 'p');
   if (subject) return subject;

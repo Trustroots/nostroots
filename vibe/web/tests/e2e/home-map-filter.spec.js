@@ -44,6 +44,9 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   const importer = generateSecretKey();
   const events = [
     hosting,
+    mapEvent(secret, 'If you visit my town, I am available to host you.', timestamp, ''),
+    mapEvent(secret, '#hosting Spare bed for the weekend.', timestamp, ''),
+    mapEvent(secret, 'We can host a bike repair event this weekend.', timestamp, ''),
     finalizeEvent({
       kind: 30398, content: hosting.content, created_at: timestamp + 2,
       tags: [...hosting.tags, ['p', hosting.pubkey], ['e', hosting.id]],
@@ -128,7 +131,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
 
   await page.goto('/');
   await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
-  await expect(page.locator('#map-status')).toHaveText('8 mapped items.');
+  await expect(page.locator('#map-status')).toHaveText('9 mapped items.');
   expect([...connectedRelays].sort()).toEqual([...relays].sort());
   const markerTexts = () =>
     page.evaluate(() => window.__mapMarkers.map((marker) => marker.popup?.textContent || ''));
@@ -142,7 +145,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       'Example WorkshopExample StreetSpaceAPI-reported hackerspacehackers',
     ]),
   );
-  expect(await markerTexts()).toHaveLength(8); // The shared signed event arrived from both relays.
+  expect(await markerTexts()).toHaveLength(9); // The shared signed event arrived from both relays.
 
   expect([...calendarRequests].sort()).toEqual([...relays].sort());
   await page.getByRole('radio', { name: 'Events' }).check();
@@ -179,6 +182,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
   expect(await markerTexts()).toEqual(['Hackers meetuphackers']);
   await page.locator('#map-filter').selectOption('');
-  await expect(page.locator('#map-status')).toHaveText('5 mapped events.');
-  expect(await markerTexts()).toHaveLength(5);
+  await expect(page.locator('#map-status')).toHaveText('6 mapped events.');
+  expect(await markerTexts()).toContain('We can host a bike repair event this weekend.');
+  expect(await markerTexts()).toHaveLength(6);
 });

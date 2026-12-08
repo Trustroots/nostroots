@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { finalizeEvent, getPublicKey } from 'nostr-tools/pure';
-import { decode } from 'nostr-tools/nip19';
+import { decode, npubEncode } from 'nostr-tools/nip19';
 import { Relay } from 'nostr-tools/relay';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -8,9 +8,11 @@ export const RELAYS = Object.freeze(['wss://relay.trustroots.org', 'wss://relay.
 
 export function signer(nsec, expected) {
   const decoded = decode(nsec);
-  if (decoded.type !== 'nsec' || getPublicKey(decoded.data) !== expected)
+  if (decoded.type !== 'nsec') throw new Error('Expected a Squatbridge nsec');
+  const pubkey = getPublicKey(decoded.data);
+  if (expected !== pubkey && expected !== npubEncode(pubkey))
     throw new Error('Squatbridge public key mismatch');
-  return (event) => finalizeEvent(event, decoded.data);
+  return { pubkey, sign: (event) => finalizeEvent(event, decoded.data) };
 }
 
 const profile = {

@@ -239,7 +239,7 @@ Circle suggestions use event title, category and organizer tags. A venue whose p
 
 ### Publishing and recovery
 
-1. Keep a recovery copy of the dedicated key. Configure the GitHub environment `squatbridge` for the protected default branch. Set environment secret `SQUATBRIDGE_NSEC` and variable `SQUATBRIDGE_PUBKEY` (64 lowercase hex characters). Keep repository variable `SQUATBRIDGE_SYNC_ENABLED` unset during setup.
+1. Keep a recovery copy of the dedicated key. Configure the GitHub environment `squatbridge` for the protected default branch. Set environment secret `SQUATBRIDGE_NSEC` and variable `SQUATBRIDGE_NPUB` (the matching public key in `npub1…` format, or 64 lowercase hex characters). Keep repository variable `SQUATBRIDGE_SYNC_ENABLED` unset during setup.
 2. Run the Squatbridge workflow in `dry-run` mode. It needs no signer. For a local dry run, install the locked dependencies in `vibe/web` and run `node scripts/squatbridge/run.mjs dry-run` there. Review circle evidence and choose an upcoming occurrence with coordinates.
 3. Dispatch `pilot` with that exact occurrence's `d`. Check the signed event on both relays and inspect title, time and pin in miTi, first with default settings and then with a project relay configured. A relay acknowledgement verifies delivery only.
 4. After the pilot, set repository variable `SQUATBRIDGE_SYNC_ENABLED=true` to enable hourly publishing. Unset it to pause. The workflow serializes runs and checkpoints revision metadata and per-relay acknowledgements on the `squatbridge-state` branch. Retain the branch when disabling or redeploying. Retrying an interrupted run uses the same event IDs. Missing search results alone never trigger deletions.

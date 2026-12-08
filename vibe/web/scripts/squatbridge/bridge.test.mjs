@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
-import { nsecEncode } from 'nostr-tools/nip19';
+import { npubEncode, nsecEncode } from 'nostr-tools/nip19';
 import { mapListing, radarPages, venueResolver } from './radar.mjs';
 import { deliver, prepare, RELAYS, signer } from './publish.mjs';
 
@@ -17,7 +17,13 @@ const values = (draft, tag) => draft.tags.filter(([key]) => key === tag).map(([,
 const map = (row, venues = []) => mapListing('123', row, venues, 0).entries;
 const key = generateSecretKey();
 const pubkey = getPublicKey(key);
-const sign = signer(nsecEncode(key), pubkey);
+const { sign } = signer(nsecEncode(key), pubkey);
+
+test('accepts a matching npub and keeps the ledger identity in hex', () => {
+  const account = signer(nsecEncode(key), npubEncode(pubkey));
+  assert.equal(account.pubkey, pubkey);
+  assert.throws(() => signer(nsecEncode(key), npubEncode(getPublicKey(generateSecretKey()))), /mismatch/);
+});
 
 test('assigns circles only from topics and current venue status', () => {
   for (const squat of ['squat', 'former', 'unknown', '', 'occupied', undefined]) {

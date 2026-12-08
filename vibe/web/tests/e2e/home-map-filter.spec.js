@@ -37,7 +37,21 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
     place('closed', 'Closed Workshop', [['g', 'u33d'], ['meta:open', 'closed']]),
     place('unrelated', 'Unrelated Workshop', [['g', 'u33d']], timestamp, 'https://spaceapi.io.example.org'),
   ];
+  const hosting = finalizeEvent({
+    kind: 30397, content: 'Room available', created_at: timestamp + 1,
+    tags: [['d', 'my-offer'], ['g', 'u33dc1'], ['t', 'hosting']],
+  }, secret);
+  const importer = generateSecretKey();
   const events = [
+    hosting,
+    finalizeEvent({
+      kind: 30398, content: hosting.content, created_at: timestamp + 2,
+      tags: [...hosting.tags, ['p', hosting.pubkey], ['e', hosting.id]],
+    }, importer),
+    finalizeEvent({
+      kind: 30398, content: 'Older host offer', created_at: timestamp,
+      tags: [['d', 'trustroots:offer:legacy'], ['g', 'u33dc1'], ['linkPath', '/profile/older-host']],
+    }, importer),
     finalizeEvent({ kind: 0, content: '{"name":"River","trustrootsUsername":"river-travels","nip05":"_@trustroots.org"}', created_at: timestamp, tags: [['g', 'u33dc1']] }, secret),
     mapEvent(secret, 'Hackers meetup', timestamp, 'hackers'),
     mapEvent(secret, 'Punks gathering', timestamp + 1, 'punks'),
@@ -108,7 +122,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
 
   await page.goto('/');
   await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
-  await expect(page.locator('#map-status')).toHaveText('6 mapped items.');
+  await expect(page.locator('#map-status')).toHaveText('7 mapped items.');
   expect([...connectedRelays].sort()).toEqual([...relays].sort());
   const markerTexts = () =>
     page.evaluate(() => window.__mapMarkers.map((marker) => marker.popup?.textContent || ''));
@@ -122,11 +136,11 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       'Example WorkshopExample StreetSpaceAPI-reported hackerspacehackers',
     ]),
   );
-  expect(await markerTexts()).toHaveLength(6); // The shared signed event arrived from both relays.
+  expect(await markerTexts()).toHaveLength(7); // The shared signed event arrived from both relays.
 
   await page.getByRole('radio', { name: 'Profiles' }).check();
-  await expect(page.locator('#map-status')).toHaveText('1 mapped profile.');
-  expect(await markerTexts()).toEqual(['river-travels']);
+  await expect(page.locator('#map-status')).toHaveText('2 mapped profiles.');
+  expect(await markerTexts()).toEqual(expect.arrayContaining(['river-travels', 'older-host']));
   expect(await page.evaluate(() => window.__mapMarkers[0].popup.querySelector('a').href))
     .toBe('https://trustroots.org/profile/river-travels');
   await page.getByRole('radio', { name: 'Locations' }).check();

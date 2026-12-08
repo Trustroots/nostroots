@@ -112,6 +112,9 @@ function normalizedUsername(candidate) {
 
 function trustrootsUsername(event) {
   const candidates = [...labels(event, 'org.trustroots:username'), tag(event, 'trustroots')];
+  if (isImportedHostOffer(event)) {
+    candidates.push(/^\/profile\/([^/]+)\/?$/.exec(tag(event, 'linkPath'))?.[1]);
+  }
   if (profileKinds.includes(event.kind)) {
     try {
       const metadata = JSON.parse(event.content);
@@ -134,11 +137,22 @@ function profileLink(username) {
   return link;
 }
 
+function isImportedHostOffer(event) {
+  return event.kind === 30398 && (tag(event, 'd') || '').startsWith('trustroots:offer:');
+}
+
 function mapProfileKey(event) {
-  if (event.kind === 30390) return tag(event, 'p') || tag(event, 'd');
+  if (event.kind === 30390) return tag(event, 'p') || tag(event, 'd') || event.pubkey;
   if (profileKinds.includes(event.kind)) return event.pubkey;
-  if (event.kind === 30398 && event.tags.some(([k, v]) => k === 't' && v === 'hosting'))
-    return tag(event, 'p');
+  if (event.kind !== 30397 && event.kind !== 30398) return;
+  const hosting = event.tags.some(([k, v]) => k === 't' && (v === 'hosting' || v === 'hostingoffers'));
+  if (!hosting && !isImportedHostOffer(event)) return;
+  if (event.kind === 30397) return event.pubkey;
+  const subject = tag(event, 'p');
+  if (subject) return subject;
+  const username = trustrootsUsername(event);
+  if (username) return 'trustroots:' + username;
+  return event.id;
 }
 
 function renderPins() {

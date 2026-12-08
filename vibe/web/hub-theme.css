@@ -1,0 +1,45 @@
+:root {
+  --chrome-content-width: calc(100% - clamp(2rem, 4vw, 5rem));
+  --chrome-font: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --typo-font: var(--chrome-font);
+  --brand-green: #12b591;
+  --white: #fff;
+  --foreground: #243530;
+  --muted: #52665f;
+  --line: #d6e1dd;
+  --accent: #006a54;
+  --accent-dark: #005541;
+  --panel: white;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: white;
+  font: 400 14px / 1.42857143 var(--typo-font);
+}
+.hub > .site-footer {
+  padding-block: 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+}
+.site-footer a:hover, .site-footer a:focus-visible { color: var(--accent-dark); }
+@media (max-width: 32rem) {
+  .site-footer-content { flex-direction: column; align-items: flex-start; gap: .75rem; }
+  .site-footer-meta { margin-left: 0; text-align: left; }
+}
+.hub :focus-visible { outline: 2px solid #006a54; outline-offset: 3px; }
+[hidden],
+html.is-in-nostroots-browser .mobile-app-link { display: none !important; }
+.trustroots-home { display: inline-flex; align-items: center; min-height: 44px; }
+.trustroots-home img { display: block; }
+@media (max-width: 640px) {
+  .header-inner { flex-wrap: wrap; gap: .35rem .75rem; }
+  .header .hub-nav { max-width: 100%; flex-wrap: wrap; gap: .65rem; }
+  .header .hub-nav a { white-space: nowrap; }
+  .header .identity-status { flex: 0 0 auto; max-width: 100%; }
+}
+
+#remote-signer { border-top: 1px solid var(--line); margin-top: 1rem; }
+#remote-signer form, #remote-signer label, #remote-signer input, #remote-signer canvas {
+  display: block; margin: .5rem 0;
+}
+#remote-signer input { width: 100%; padding: .4rem; }
+#remote-signer canvas { max-width: 100%; height: auto; image-rendering: pixelated; }

@@ -33,38 +33,24 @@
         document.documentElement.classList.add("is-in-nostroots-browser");
       }
     </script>
-    <link rel="stylesheet" href="../fonts/fonts.css">
     <link rel="stylesheet" href="../site-chrome.css" />
     <link rel="stylesheet" href="../site-typography.css" />
+    <link rel="stylesheet" href="../hub-theme.css" />
     <link rel="stylesheet" href="../background.css" />
     <script defer src="../analytics.js"></script>
   </head>
   <body>
     <header class="header" role="banner">
       <div class="header-inner">
-        <nav class="hub-nav" aria-label="Platform links">
-          <a class="header-brand" href="../" aria-label="Nostroots home">
-            <img src="../nostroots-logo67.png" alt="" width="46" height="46" />
+        <nav class="hub-nav" aria-label="Nostroots links">
+          <a class="trustroots-home" href="https://www.trustroots.org/">
+            <img src="../trustroots-wordmark-white.svg" alt="Trustroots" width="154" height="28">
           </a>
-          <a
-            class="header-app-link"
-            href="https://play.google.com/store/apps/details?id=org.trustroots.nostroots"
-            aria-label="Android"
-            data-umami-event="Click Android app"
-            data-umami-event-placement="top-nav"
-            data-umami-event-target="android-app"
-            data-umami-event-url="https://play.google.com/store/apps/details?id=org.trustroots.nostroots"
-          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.6 9.48 19.44 6.3c.16-.31-.04-.68-.38-.68-.15 0-.29.08-.37.21l-1.87 3.24c-1.28-.58-2.72-.9-4.22-.9s-2.94.32-4.22.9L6.46 5.83c-.08-.13-.22-.21-.37-.21-.34 0-.54.37-.38.68l1.84 3.18C4.54 11.09 3 13.64 3 16.62h18c0-2.98-1.54-5.53-3.4-7.14ZM8.5 15.12c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1Zm7 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1Z" fill="currentColor"/></svg></a>
-          <a
-            class="header-app-link"
-            href="https://apps.apple.com/app/nostroots/id6755037304"
-            aria-label="iOS"
-            data-umami-event="Click iOS app"
-            data-umami-event-placement="top-nav"
-            data-umami-event-target="ios-app"
-            data-umami-event-url="https://apps.apple.com/app/nostroots/id6755037304"
-          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701z" fill="currentColor"/></svg></a>
-          <a href="./">Background</a>
+          <a class="header-brand" href="../" aria-label="Nostroots home">
+            <img src="../nostroots-logo67.png" alt="" width="46" height="46">
+          </a>
+          <a class="mobile-app-link" href="https://team.trustroots.org/apps/">Mobile app</a>
+          <a href="./" aria-current="page">Background</a>
         </nav>
         <section class="identity-status" aria-label="Connection status">
           <button
@@ -95,6 +81,30 @@
       </header>
 
       <div class="page-layout">
+        <nav class="toc-aside" aria-label="On this page">
+          <div class="panel toc-box">
+            <h2>On this page</h2>
+            <ul>
+              <li><a href="#what-is-nostroots">Nostroots?</a>
+                <ul>
+                  <li><a href="#our-manifesto-2025">Our Manifesto (2025)</a></li>
+                  <li><a href="#the-nostroots-app">The Nostroots App</a></li>
+                </ul>
+              </li>
+              <li><a href="#getting-started">Android &amp; iOS</a></li>
+              <li><a href="#background--vision">Background</a></li>
+              <li><a href="#frequently-asked-questions">FAQ</a>
+                <ul>
+                  <li><a href="#technology--protocol">Technology</a></li>
+                  <li><a href="#development--strategy">Development</a></li>
+                  <li><a href="#community--culture">Community</a></li>
+                </ul>
+              </li>
+              <li><a href="#want-to-help">Want to Help?</a></li>
+              <li><a href="#resources">Resources</a></li>
+            </ul>
+          </div>
+        </nav>
         <div class="content-main">
       <h2 id="what-is-nostroots">What is Nostroots?</h2>
       <p>Nostroots is the evolution of Trustroots, built on a more open, decentralized protocol. The result is a version of Trustroots that is more open, resilient, and user-empowered.</p>
@@ -337,38 +347,13 @@
       </ul>
 
         </div>
-        <aside class="toc-aside">
-          <div class="panel toc-box">
-            <ul>
-              <li><a href="#what-is-nostroots">Nostroots?</a>
-                <ul>
-                  <li><a href="#our-manifesto-2025">Our Manifesto (2025)</a></li>
-                  <li><a href="#the-nostroots-app">The Nostroots App</a></li>
-                </ul>
-              </li>
-              <li><a href="#getting-started">Android &amp; iOS</a>
-              
-              </li>
-              <li><a href="#background--vision">Background</a></li>
-              <li><a href="#frequently-asked-questions">FAQ</a>
-                <ul>
-                  <li><a href="#technology--protocol">Technology</a></li>
-                  <li><a href="#development--strategy">Development</a></li>
-                  <li><a href="#community--culture">Community</a></li>
-                </ul>
-              </li>
-              <li><a href="#want-to-help">Want to Help?</a></li>
-              <li><a href="#resources">Resources</a></li>
-            </ul>
-          </div>
-        </aside>
       </div>
 
       <footer class="site-footer" role="contentinfo">
         <div class="site-footer-content">
           <ul class="site-footer-links">
+            <li><a href="https://team.trustroots.org/apps/">Apps</a></li>
             <li><a href="https://www.trustroots.org/">Trustroots</a></li>
-            <li><a href="../">Nostroots</a></li>
             <li><a href="https://www.trustroots.org/support">Support</a></li>
           </ul>
           <div class="site-footer-meta">

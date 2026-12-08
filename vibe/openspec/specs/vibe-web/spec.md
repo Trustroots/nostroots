@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The entire Nostroots Web workspace is deprecated. Feature development has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+The retained Nostroots Web sketch is deprecated. The root homepage hosts the community directory, map and chat. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
 
 Define current behavior for the standalone Vibe Web static workspace, including
 the root hub, `/web/` Nostroots Web app, routing, relay/key behavior,
@@ -29,7 +29,7 @@ step for the main pages.
 - **GIVEN** a user opens the Vibe Web root page in a normal browser
 - **WHEN** the page renders and the client is not detected as an in-app WebView
 - **THEN** it MUST act as a hub for Nostroots Web, background information,
-  classic Trustroots network settings, mobile app downloads, and optional
+  the community map and chat, classic Trustroots network settings, the mobile app link, and optional
   experimental experiences.
 
 #### Scenario: Concise hub titles
@@ -126,9 +126,8 @@ interactive sketch.
 #### Scenario: One hub product entry
 
 - **GIVEN** a user views the root hub with experimental applications revealed
-- **WHEN** the experience cards render
-- **THEN** the Nostroots Web sketch MUST be the only Nostroots browser map card shown
-- **AND** a separate Nostroots Map card MUST NOT be shown.
+- **WHEN** the web directory renders
+- **THEN** it MUST include one link to the retained Nostroots Web sketch.
 
 ### Requirement: Hub visibility by client context
 
@@ -144,25 +143,21 @@ The page MUST treat the client as in-app when any of these is true:
 Shells that set this marker include `nr-app` BrowserScreen and native iOS
 `WKWebView`.
 
-#### Scenario: Hub card tiers in a regular browser
+#### Scenario: Root directory
 
-- **GIVEN** a user opens the hub in a normal mobile or desktop browser
-- **WHEN** the page renders and the client is not detected as in-app
-- **THEN** the hub MUST show Trustroots.org, Nostroots Web, and Squatbridge
-  (`examples/squatbridge/`) as default web experiences
-- **AND** it MUST show the "Get the app" download section (`#download-section`)
-  with Android and iOS store links, top-nav Android and iOS store links, hub lead
-  copy that identifies Nostroots Web as deprecated and links first to https://www.trustroots.org/, and the NIP-7 info modal bullet
-  recommending mobile app install
-- **AND** additional experimental experiences (Food Circle, Nostrail, Rideshares, Radiostr, Hitchhiking Chat, Hitchwiki,
-  Hitchwiki Maps, and third-party links such as Treasures and Miti) MUST remain hidden
-  until the user enables "Show more experimental apps"
-- **AND** the Trustroots Wiki, Nomadwiki, and Trashwiki cards MUST be visible
-  by default, use the logos supplied by their corresponding sites, and open
-  those original sites in the current tab
-- **AND** on desktop, the browser-extensions section MUST be visible until a
-  NIP-07 signer is detected; on mobile viewports it MAY stay hidden by layout
-  rules
+- The root MUST use grouped text links for web experiences, wikis, third-party apps and desktop extensions.
+- Treasures is visible by default. Let’s Miti and other experimental links follow the saved experimental toggle across groups.
+- A single Mobile app link leads to https://team.trustroots.org/apps/. The separate app download route remains available.
+
+#### Scenario: Community map
+
+- Show geolocated events from the Trustroots and Nomadwiki open relays and, after NIP-42 authentication, the restricted Trustroots relay. Combine copies and allow filtering by a Trustroots circle, initially showing all circles and untagged events.
+- Members can sign kind 30397 map notes with NIP-07, using a Plus Code and an optional trustroots-circle label. Default each new note to the restricted relay. Explicit public publication sends one signed event to both open relays and reports each acknowledgement. Rejection must preserve the draft and never switch its audience.
+
+#### Scenario: Community chat
+
+- Show Volunteers, Hackers, Hitchhikers and Radio using the same kind-1 topics and restricted relay as their Trustroots pages.
+- Use the signer’s NIP-42-authenticated connection to nip42.trustroots.org for topic reads and writes. On authentication failure, keep the conversation closed. Link to the corresponding Trustroots page.
 
 #### Scenario: In-app WebView visit
 
@@ -170,20 +165,19 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
   itself as in-app
 - **WHEN** the page renders
 - **THEN** the hub MUST still show Squatbridge and other default web experiences;
-  Trustroots.org and Nostroots Web cards MUST be hidden, and additional experimental cards and external
+  Trustroots.org and Nostroots Web links MUST be hidden, and additional experimental cards and external
   third-party links still follow the user's toggle
-- **AND** it MUST hide `#download-section` ("Get the app" cards), top-nav
-  Android and iOS store links, background-page download cards that share
+- **AND** it MUST hide the hub Mobile app link, background-page download cards that share
   `#download-section`, the hub lead copy, the Web experiences heading and
   introductory copy, and the NIP-7 info modal bullet recommending mobile app
   install
-- **AND** it MUST hide the top-nav Android and iOS links before the header is
+- **AND** it MUST hide top-nav mobile app links before the header is
   painted, on both the hub and `/web/`, using the `NostrootsBrowser/`
   user-agent marker when available
 - **AND** it MUST recheck for an injected Nostroots Browser bridge during
   startup, because some WebViews make that bridge available after page scripts
   begin running
-- **AND** it MUST NOT hide Squatbridge or other default web-experience cards
+- **AND** it MUST NOT hide Squatbridge or other default web experiences
   solely because the client is in-app
 
 #### Scenario: Native iOS header logo
@@ -314,8 +308,8 @@ paths MAY remain as compatibility redirects to a canonical application.
 - **WHEN** they use the foreground-only location-sharing prototype
 - **THEN** it MUST rely on browser-provided signing/encryption and must not
   claim native background behavior.
-- **AND** it MUST generate location-sharing session IDs and relay subscription IDs
-  using browser cryptography.
+- **AND** it MUST generate session IDs using browser cryptographic randomness
+  before starting a sharing session.
 
 #### Scenario: Retired Nostroots Map path
 

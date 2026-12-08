@@ -110,7 +110,7 @@ function ensureNip7InfoModal() {
     '<h3>Connect a Nostr key</h3>',
     '<p>A Nostr key is your account for Nostr apps. It stays in a signer, so Nostroots never needs your private key.</p>',
     '<ul>',
-    '<li>On mobile, install the Nostroots app for <a href="https://play.google.com/store/apps/details?id=org.trustroots.nostroots" target="_blank" rel="noopener noreferrer">Android</a> or <a href="https://apps.apple.com/app/nostroots/id6755037304" target="_blank" rel="noopener noreferrer">iOS</a>.</li>',
+    document.getElementById('event-map') ? '<li>On mobile, install the <a href="https://team.trustroots.org/apps/">mobile app</a>.</li>' : '<li>On mobile, install the Nostroots app for <a href="https://play.google.com/store/apps/details?id=org.trustroots.nostroots" target="_blank" rel="noopener noreferrer">Android</a> or <a href="https://apps.apple.com/app/nostroots/id6755037304" target="_blank" rel="noopener noreferrer">iOS</a>.</li>',
     '<li>On desktop, install the <a href="https://chromewebstore.google.com/detail/nostroots-extension/kmgfnmgidnajdpjnpfekmcbbdpgdimhf" target="_blank" rel="noopener noreferrer">Nostroots Extension</a> for Chrome, Brave, or Edge. Firefox support is still under review.</li>',
     '</ul>',
     '</section>',
@@ -754,11 +754,29 @@ async function applyDetectedNip7Key(publicKeyHex) {
   }
 }
 
+var hubRequiresConnect = Boolean(document.getElementById('event-map'));
+var hubKeyRequested = false;
+if (hubRequiresConnect) {
+  keyStatus.addEventListener('click', function () {
+    hubKeyRequested = true;
+    void refreshNip7Key();
+  });
+  window.addEventListener('nostroots:connected', function (event) {
+    hubKeyRequested = true;
+    void applyDetectedNip7Key(event.detail);
+  });
+}
+
 async function refreshNip7Key() {
   var provider = getNip7Provider();
   if (!provider) return false;
   syncBrowserExtensionsSection(true);
   moveDownloadSectionAfterWebExperiences();
+  if (hubRequiresConnect && !hubKeyRequested) {
+    setStatus(keyStatus, '', 'Connect signer', 'pending');
+    keyStatus.setAttribute('aria-label', 'Connect Nostr signer');
+    return true;
+  }
   if (nip7PublicKeyRequestPending) return true;
   nip7PublicKeyRequestPending = true;
   try {

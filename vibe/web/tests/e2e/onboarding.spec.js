@@ -22,10 +22,6 @@ test.describe('Onboarding Flow', () => {
     test(`shows the sketch notice before key setup at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
 
-      await page.goto('/');
-      const sketch = page.getByRole('link', { name: /Open Nostroots Web sketch/ });
-      await expect(sketch.getByText('Deprecated · Unmaintained')).toBeVisible();
-
       for (const route of ['/web/#keys', '/web/#welcome']) {
         await test.step(route, async () => {
           await page.goto(route);

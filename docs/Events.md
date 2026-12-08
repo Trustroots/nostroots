@@ -33,7 +33,7 @@ The relay accepts only the kinds in `ACCEPTED_KINDS` ([`nr-common/constants.ts`]
 
 ## Location and label tags
 
-Locations are expressed as Open Location Code (Plus Code) labels using NIP-32 style `L` / `l` tags, not as `g` geohash tags.
+The original mobile map expresses locations as Open Location Code (Plus Code) labels using NIP-32 style `L` / `l` tags, not as `g` geohash tags.
 
 - `["L", "open-location-code"]` and `["l", "<full plus code>", "open-location-code"]`: the location of the note. `30397` and `30398` events without a valid plus code are rejected by the schema (`tagsIncludingPlusCodeSchema`).
 - `["L", "open-location-code-prefix"]` and one `["l", "<prefix>", "open-location-code-prefix"]` tag for each prefix of the plus code at lengths 2, 4, 6 and 8, zero-padded to 8 characters before the `+` (for `8FXHH82F+36`: `8F000000+`, `8FXH0000+`, `8FXHH800+`, `8FXHH82F+`). Use a separate tag per prefix, because Nostr relays index only the first value of a tag ([NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md#tags)). They are an index for relay filters. A Nostroots index is under construction; its plan is that every event carries all of these prefix tags so events can be queried by plus code prefix. Today only `30397` and `30398` carry them; other kinds do not. Clients add them on `30397`; the validation server derives them again on `30398` (`getAllPlusCodePrefixes`, `DERIVED_EVENT_PLUS_CODE_PREFIX_MINIMUM_LENGTH`).
@@ -214,7 +214,7 @@ Aggregate counts per plus code, used to show activity. Addressable and short-liv
 
 ### Homepage map and circle chat
 
-The homepage publishes the existing kind 30397 map-note format. An optional
+The homepage publishes kind 30397 notes with a single lowercase `g` geohash tag for location, following the [NIP-52 location tag convention](https://github.com/nostr-protocol/nips/blob/master/52.md). Map picks use six characters. The homepage can still read older Plus Code notes. The original mobile schema and Plus Code subscriptions do not accept or discover geohash-only notes. An optional
 `["l", "<slug>", "trustroots-circle"]` label, paired with
 `["L", "trustroots-circle"]`, associates the note with the same circle used by
 Squatbridge. Circle selection filters the map. Audience selection determines
@@ -227,7 +227,7 @@ Trustroots circle pages use kind 1 with a topic tag. The homepage reuses
 and `trustroots-volunteering` on the authenticated relay so posts reach the
 original conversation. The NIP-07 signer signs the relay’s NIP-42
 challenge and the member’s messages. Chat reads and writes use that authenticated
-connection. The topic tag selects the conversation.
+connection. The topic tag selects the conversation. The homepage displays the signing key as an npub and checks the author’s kind 0 NIP-05 address against its domain before showing it.
 
 ## Squatbridge public Radar calendar
 

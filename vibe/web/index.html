@@ -84,8 +84,13 @@
       <p class="lead">Explore traveler notes and conversations from the <a href="https://www.trustroots.org/">Trustroots community</a>.</p>
     </header>
 
-    <section aria-labelledby="map-heading">
+    <div class="hub-columns">
+    <section class="map-column" aria-labelledby="map-heading">
       <h2 id="map-heading">Map</h2>
+      <div class="map-views" role="group" aria-label="Map view">
+        <label><input type="radio" name="map-view" value="profiles"><span>Profiles</span></label>
+        <label><input type="radio" name="map-view" value="events" checked><span>Events</span></label>
+      </div>
       <div class="toolbar">
         <label>Trustroots circle <select id="map-filter"><option value="">All circles</option></select></label>
         <button id="member-map" type="button">Load members’ notes</button>
@@ -95,7 +100,7 @@
       <button type="button" id="older-events">Load older events</button>
       <details id="add-note"><summary>Add map note</summary>
         <form id="note-form">
-          <label>Location <input name="location" required placeholder="Pick a point on the map or enter a Plus Code"></label>
+          <label>Location <input name="location" required maxlength="12" placeholder="Pick a point on the map or enter a geohash"></label>
           <label>Note <textarea name="content" required minlength="3" maxlength="4000"></textarea></label>
           <label>Trustroots circle (optional) <select id="note-circle"><option value="">No circle</option></select></label>
           <label>Audience <select name="audience"><option value="members">Trustroots members</option><option value="public">Public · anyone can read</option></select></label>
@@ -104,59 +109,62 @@
       </details>
       <p id="note-status" role="status"></p>
     </section>
-    <section aria-labelledby="chat-heading">
+    <section class="chat-column" aria-labelledby="chat-heading">
       <h2 id="chat-heading">Chat</h2>
-      <div class="toolbar">
-        <label>Conversation <select id="chat-room">
-          <option value="volunteering">Volunteers</option><option value="hackers">Hackers</option>
-          <option value="hitchhikers">Hitchhikers</option><option value="radio">Radio</option>
-        </select></label>
-        <button id="load-chat" type="button">Open conversation</button>
-        <a id="room-page" href="https://www.trustroots.org/volunteers">View on Trustroots</a>
+      <div class="messenger">
+        <fieldset id="chat-rooms" aria-label="Conversations">
+          <button type="button" value="volunteering" aria-pressed="true">Volunteers</button>
+          <button type="button" value="hackers" aria-pressed="false">Hackers</button>
+          <button type="button" value="hitchhikers" aria-pressed="false">Hitchhikers</button>
+          <button type="button" value="radio" aria-pressed="false">Radio</button>
+        </fieldset>
+        <div class="conversation">
+          <header><h3 id="room-name">Volunteers</h3><a id="room-page" href="https://www.trustroots.org/volunteers">View on Trustroots</a></header>
+          <p id="chat-status" role="status">Connect your signer to read messages.</p>
+          <ol id="chat-log" aria-label="Messages"></ol>
+          <form id="chat-form" hidden>
+            <label>Message <textarea name="content" required maxlength="500"></textarea></label>
+            <button>Post message</button>
+          </form>
+        </div>
       </div>
-      <p id="chat-status" role="status">Connect your Nostr signer to open a conversation on the Trustroots members relay.</p>
-      <ol id="chat-log"></ol>
-      <form id="chat-form" hidden>
-        <label>Message <textarea name="content" required maxlength="500"></textarea></label>
-        <button>Post message</button>
-      </form>
     </section>
     <div id="directory">
-      <div class="hub-controls"><label><input id="show-experimental" type="checkbox" aria-controls="directory"> Show more experimental apps</label></div>
+      <h2>Apps</h2>
     <section id="web-experiences-section" aria-labelledby="web-experiences-heading">
-      <h2 id="web-experiences-heading">Web experiences</h2>
+      <h3 id="web-experiences-heading">Web experiences</h3>
       <ul class="directory">
         <li><a id="trustroots-card"
         href="https://www.trustroots.org/profile/edit/networks"
         data-default-href="https://www.trustroots.org/profile/edit/networks">Trustroots.org</a><p id="trustroots-card-description">Manage your classic Trustroots profile, networks, and account settings.</p></li>
         <li><a id="nostroots-web-card" href="web/">Nostroots Web sketch</a> · Deprecated and unmaintained<p>Explore the map, chat, and profiles in this early sketch.</p></li>
-        <li class="experimental"><a href="food/">Food Circle</a><p>Find free food, share surplus, and discover community fridges, food pop-ups, restaurants, and dumpster-diving spots nearby.</p></li>
+        <li><a href="food/">Food Circle</a><p>Find free food, share surplus, and discover community fridges, food pop-ups, restaurants, and dumpster-diving spots nearby.</p></li>
         <li><a href="examples/squatbridge/">Squatbridge</a><p>Browse radar.squat.net events on a map and manually share them to Nostr.</p></li>
-        <li class="experimental"><a href="nostrail/">Nostrail</a><p>Share your approximate area with selected Trustroots people through the Nostroots app signer.</p></li>
-        <li class="experimental"><a href="examples/radiostr/">Radiostr</a><p>Listen to internet radio together — chat and tune into what others are playing.</p></li>
-        <li class="experimental"><a href="examples/rideshares/">Rideshares</a><p>Find a driver or co-hitchhiker, share a lift offer, and privately connect with people going your way.</p></li>
-        <li class="experimental"><a href="https://hitchhiking.org/chat/#test">Hitchhiking Chat</a><p>Chat with hitchhikers and connect with the wider hitchhiking community.</p></li>
+        <li><a href="nostrail/">Nostrail</a><p>Share your approximate area with selected Trustroots people through the Nostroots app signer.</p></li>
+        <li><a href="examples/radiostr/">Radiostr</a><p>Listen to internet radio together — chat and tune into what others are playing.</p></li>
+        <li><a href="examples/rideshares/">Rideshares</a><p>Find a driver or co-hitchhiker, share a lift offer, and privately connect with people going your way.</p></li>
+        <li><a href="https://hitchhiking.org/chat/#test">Hitchhiking Chat</a><p>Chat with hitchhikers and connect with the wider hitchhiking community.</p></li>
       </ul>
     </section>
     <section id="wikis-section" aria-labelledby="wikis-heading">
-      <h2 id="wikis-heading">Wikis</h2>
+      <h3 id="wikis-heading">Wikis</h3>
       <ul class="directory">
         <li><a href="https://wiki.trustroots.org/">Trustroots Wiki</a><p>Read and improve community documentation about Trustroots, travel, and volunteering.</p></li>
         <li><a href="https://nomadwiki.org/">Nomadwiki</a><p>Browse practical travel knowledge written by nomads and independent travelers.</p></li>
         <li><a href="https://trashwiki.org/">Trashwiki</a><p>Find community guides to dumpster diving, reuse, free food, and reducing waste.</p></li>
-        <li class="experimental"><a href="https://hitchwiki.org/">Hitchwiki</a><p>Read practical hitchhiking guides, routes, and advice shared by travelers.</p></li>
-        <li class="experimental"><a href="https://maps.hitchwiki.org/">Hitchwiki Maps</a><p>Find and share hitchhiking spots on a community-built global map.</p></li>
+        <li><a href="https://hitchwiki.org/">Hitchwiki</a><p>Read practical hitchhiking guides, routes, and advice shared by travelers.</p></li>
+        <li><a href="https://maps.hitchwiki.org/">Hitchwiki Maps</a><p>Find and share hitchhiking spots on a community-built global map.</p></li>
       </ul>
     </section>
     <section id="third-party-section" aria-labelledby="third-party-heading">
-      <h2 id="third-party-heading">Third-party apps</h2>
+      <h3 id="third-party-heading">Third-party apps</h3>
       <ul class="directory">
         <li><a href="https://treasures.to/" target="_blank" rel="noopener noreferrer">Treasures</a><p>Join a Nostr-powered treasure hunt. Hide treasures, find them, and meet explorers worldwide.</p></li>
-        <li class="experimental"><a href="https://www.letsmiti.app/" target="_blank" rel="noopener noreferrer">Let's Miti</a><p>Try the third-party experimental Miti app from the traveler web app list.</p></li>
+        <li><a href="https://www.letsmiti.app/" target="_blank" rel="noopener noreferrer">Let's Miti</a><p>Try the third-party experimental Miti app from the traveler web app list.</p></li>
       </ul>
     </section>
     <section id="browser-extensions-section" aria-labelledby="browser-extensions-heading">
-      <h2 id="browser-extensions-heading">Browser extensions</h2><p class="section-lead">Existing downloads for the deprecated desktop extension.</p>
+      <h3 id="browser-extensions-heading">Browser extensions</h3><p class="section-lead">Existing downloads for the deprecated desktop extension.</p>
       <ul class="directory">
         <li><a href="https://chromewebstore.google.com/detail/nostroots-extension/kmgfnmgidnajdpjnpfekmcbbdpgdimhf"
           target="_blank"
@@ -165,11 +173,12 @@
       </ul>
     </section>
     </div>
+    </div>
     <footer class="site-footer" role="contentinfo">
       <div class="site-footer-content">
         <ul class="site-footer-links">
+          <li><a href="https://team.trustroots.org/apps/">Apps</a></li>
           <li><a href="https://www.trustroots.org/">Trustroots</a></li>
-          <li><a href="./">Nostroots</a></li>
           <li><a href="https://www.trustroots.org/support">Support</a></li>
         </ul>
         <div class="site-footer-meta">
@@ -184,6 +193,7 @@
               <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.36c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
             </svg>
           </a>
+          <small><a href="https://github.com/Trustroots/nostroots/edit/main/vibe/web/index.html">Edit this page</a></small>
         </div>
       </div>
     </footer>
@@ -237,50 +247,6 @@
   </div>
 
   <script defer src="site-chrome.js" data-deploy-metadata="deploy-metadata.json"></script>
-  <script>
-    (function () {
-      var SHOW_EXPERIMENTAL_STORAGE_KEY = 'nrweb_show_experimental_apps';
-      var toggle = document.getElementById('show-experimental');
-      var cards = document.getElementById('directory');
-      if (!toggle || !cards) return;
-
-      function readStoredPreference() {
-        try {
-          return window.localStorage && window.localStorage.getItem(SHOW_EXPERIMENTAL_STORAGE_KEY) === 'true';
-        } catch (_) {
-          return false;
-        }
-      }
-
-      function writeStoredPreference(value) {
-        try {
-          if (window.localStorage) window.localStorage.setItem(SHOW_EXPERIMENTAL_STORAGE_KEY, value ? 'true' : 'false');
-        } catch (_) {}
-      }
-
-      function syncExperimentalCards() {
-        cards.classList.toggle('show-experimental', toggle.checked);
-      }
-
-      function trackExperimentalToggle() {
-        try {
-          window.NrVibeAnalytics && window.NrVibeAnalytics.track('nr_vibe_experimental_toggle', {
-            enabled: toggle.checked,
-            source: 'show_experimental_toggle',
-            surface: 'hub',
-          });
-        } catch (_) {}
-      }
-
-      toggle.checked = readStoredPreference();
-      syncExperimentalCards();
-      toggle.addEventListener('change', function () {
-        writeStoredPreference(toggle.checked);
-        syncExperimentalCards();
-        trackExperimentalToggle();
-      });
-    })();
-  </script>
   <script src="site-chrome-identity.js"></script>
 </body>
 </html>

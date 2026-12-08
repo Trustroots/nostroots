@@ -25,6 +25,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   const secret = generateSecretKey();
   const timestamp = Math.floor(Date.now() / 1000);
   const events = [
+    finalizeEvent({ kind: 0, content: '{"name":"River"}', created_at: timestamp, tags: [['g', 'u33dc1']] }, secret),
     mapEvent(secret, 'Hackers meetup', timestamp, 'hackers'),
     mapEvent(secret, 'Punks gathering', timestamp + 1, 'punks'),
     mapEvent(
@@ -106,6 +107,10 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   );
   expect(await markerTexts()).toHaveLength(4); // The shared signed event arrived from both relays.
 
+  await page.getByRole('radio', { name: 'Profiles' }).check();
+  await expect(page.locator('#map-status')).toHaveText('1 mapped profile.');
+  expect(await markerTexts()).toEqual(['River']);
+  await page.getByRole('radio', { name: 'Events' }).check();
   await page.locator('#map-filter').selectOption('squatters');
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
   expect(await markerTexts()).toEqual(['SquatbridgeSquatbridge kitchensquatters']);

@@ -43,6 +43,7 @@ step for the main pages.
 
 - **GIVEN** a user views the hub or background-page footer
 - **THEN** the Trustroots link label MUST omit the `.org` suffix
+- **AND** the hub footer MUST link to Apps, Trustroots, Support, and the page editor, and omit the Nostroots self-link.
 - **AND** deployment metadata MUST show only its UTC date and time, followed by
   the GitHub icon without a commit hash.
 - **AND** on narrow/mobile viewports, the footer MUST sit at the bottom of the
@@ -125,7 +126,7 @@ interactive sketch.
 
 #### Scenario: One hub product entry
 
-- **GIVEN** a user views the root hub with experimental applications revealed
+- **GIVEN** a user views the root hub
 - **WHEN** the web directory renders
 - **THEN** it MUST include one link to the retained Nostroots Web sketch.
 
@@ -146,17 +147,26 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 #### Scenario: Root directory
 
 - The root MUST use grouped text links for web experiences, wikis, third-party apps and desktop extensions.
-- Treasures is visible by default. Let’s Miti and other experimental links follow the saved experimental toggle across groups.
+- All experimental links MUST be visible on first load in their respective groups.
 - A single Mobile app link leads to https://team.trustroots.org/apps/. The separate app download route remains available.
+
+#### Scenario: Responsive hub layout
+
+- On desktop the full-width hub shows Chat, Map, and Apps side by side in that order. On mobile the map comes first, followed by chat and apps.
 
 #### Scenario: Community map
 
+- A Profiles / Events switch changes the marker layer in place, retaining the viewport and selected circle. Profiles include geolocated profiles and imported host offers with a profile subject. Events include map notes and calendar entries.
+
 - Show geolocated events from the Trustroots and Nomadwiki open relays and, after NIP-42 authentication, the restricted Trustroots relay. Combine copies and allow filtering by a Trustroots circle, initially showing all circles and untagged events.
-- Members can sign kind 30397 map notes with NIP-07, using a Plus Code and an optional trustroots-circle label. Default each new note to the restricted relay. Explicit public publication sends one signed event to both open relays and reports each acknowledgement. Rejection must preserve the draft and never switch its audience.
+- Members can sign kind 30397 map notes with NIP-07, using a single geohash `g` location tag and an optional trustroots-circle label. Default each new note to the restricted relay. Explicit public publication sends one signed event to both open relays and reports each acknowledgement. Rejection must preserve the draft and never switch its audience.
 
 #### Scenario: Community chat
 
+- List conversations beside the message pane on desktop and above it on mobile. Open Volunteers automatically when chat comes into view with a signer available, and load a selected room immediately.
+
 - Show Volunteers, Hackers, Hitchhikers and Radio using the same kind-1 topics and restricted relay as their Trustroots pages.
+- Show each author’s full npub and their NIP-05 address when it resolves to the signing key.
 - Use the signer’s NIP-42-authenticated connection to nip42.trustroots.org for topic reads and writes. On authentication failure, keep the conversation closed. Link to the corresponding Trustroots page.
 
 #### Scenario: In-app WebView visit
@@ -165,8 +175,8 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
   itself as in-app
 - **WHEN** the page renders
 - **THEN** the hub MUST still show Squatbridge and other default web experiences;
-  Trustroots.org and Nostroots Web links MUST be hidden, and additional experimental cards and external
-  third-party links still follow the user's toggle
+  Trustroots.org and Nostroots Web links MUST be hidden, and experimental apps and external
+  third-party links MUST be visible
 - **AND** it MUST hide the hub Mobile app link, background-page download cards that share
   `#download-section`, the hub lead copy, the Web experiences heading and
   introductory copy, and the NIP-7 info modal bullet recommending mobile app

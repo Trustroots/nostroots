@@ -12,8 +12,7 @@ if (mode === 'pilot' && !pilot) throw new Error('Specify the pilot occurrence d 
 if (mode === 'dry-run') {
   await scan();
 } else {
-  const pubkey = process.env.SQUATBRIDGE_PUBKEY;
-  const sign = signer(process.env.SQUATBRIDGE_NSEC, pubkey);
+  const { pubkey, sign } = signer(process.env.SQUATBRIDGE_NSEC, process.env.SQUATBRIDGE_PUBKEY);
   const directory = process.env.SQUATBRIDGE_STATE_DIR;
   const file = join(directory, 'ledger.json');
   const git = (...args) => execFileSync('git', args, { cwd: directory, encoding: 'utf8' }).trim();

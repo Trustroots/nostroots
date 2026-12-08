@@ -531,7 +531,7 @@ async function readChat() {
         ),
     );
     messages.sort((a, b) => a.created_at - b.created_at || a.id.localeCompare(b.id));
-    const serviceKey = messages.some(e => tag(e, 'trustroots_username')) ? await chatServiceKey() : '';
+    const serviceKey = messages.length ? await chatServiceKey() : '';
     if (generation !== chatGeneration) return;
     const authorLabels = new Map();
     const nodes = messages.map((e) => {
@@ -553,7 +553,11 @@ async function readChat() {
       time.className = 'chat-time';
       time.dateTime = new Date(e.created_at * 1000).toISOString();
       time.textContent = formatChatTime(e.created_at);
-      by.append(author, time, inspectButton(e));
+      const signerLabel = document.createElement('span');
+      if (!serviceKey) signerLabel.textContent = 'Signer unknown';
+      else if (serviceSigned) signerLabel.textContent = 'Signed by Trustroots';
+      else signerLabel.textContent = 'Signed with personal key';
+      by.append(author, signerLabel, time, inspectButton(e));
       li.append(by, e.content);
       return li;
     });

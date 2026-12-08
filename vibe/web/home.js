@@ -6,10 +6,10 @@ import { connection, currentProvider, disconnectMembers, MEMBERS, PUBLIC, signer
 const $ = (id) => document.getElementById(id);
 const now = () => Math.floor(Date.now() / 1000);
 const rooms = new Map([
-  ['hackers', { topic: 'trustroots-circle-hackers', url: 'https://www.trustroots.org/circles/hackers' }],
-  ['hitchhikers', { topic: 'trustroots-circle-hitchhikers', url: 'https://www.trustroots.org/circles/hitchhikers' }],
-  ['radio', { topic: 'radiostr', url: 'https://www.trustroots.org/circles/radio' }],
-  ['volunteering', { topic: 'trustroots-volunteering', url: 'https://www.trustroots.org/volunteers' }],
+  ['hackers', { circle: 'hackers', topic: 'trustroots-circle-hackers', url: 'https://www.trustroots.org/circles/hackers' }],
+  ['hitchhikers', { circle: 'hitch', topic: 'trustroots-circle-hitchhikers', url: 'https://www.trustroots.org/circles/hitchhikers' }],
+  ['radio', { circle: 'radio', topic: 'radiostr', url: 'https://www.trustroots.org/circles/radio' }],
+  ['volunteering', { circle: '', topic: 'trustroots-volunteering', url: 'https://www.trustroots.org/volunteers' }],
 ]);
 const chatTopics = new Set(Array.from(rooms.values(), room => room.topic));
 const namespace = 'trustroots-circle';
@@ -351,10 +351,14 @@ if (window.L) {
   });
 }
 document.querySelector('.map-views').onchange = () => {
-  updateHomepageHash($('chat-rooms').querySelector('[aria-pressed="true"]').value);
+  updateHomepageHash();
   renderPins();
 };
-$('map-filter').onchange = renderPins;
+$('map-filter').onchange = () => {
+  const circle = $('map-filter').value;
+  selectChatRoom(roomForCircle(circle), circle);
+  updateHomepageHash();
+};
 $('member-map').onclick = async () => {
   try {
     const identity = await getIdentity();
@@ -440,10 +444,16 @@ function resetChat() {
     'Connect your Nostr signer to open a conversation on the Trustroots members relay.';
 }
 let selectedRoom = rooms.get('volunteering');
-function selectChatRoom(slug) {
+function roomForCircle(circle) {
+  for (const [slug, room] of rooms) {
+    if (room.circle === circle) return slug;
+  }
+  return 'volunteering';
+}
+
+function selectChatRoom(slug, circle = rooms.get(slug).circle) {
   const button = [...$('chat-rooms').elements].find(item => item.value === slug);
   const room = rooms.get(slug);
-  const circle = { volunteering: '', hitchhikers: 'hitch' }[slug] ?? slug;
   if (circle) addCircle(circle);
   $('map-filter').value = circle;
   renderPins();
@@ -456,10 +466,14 @@ function selectChatRoom(slug) {
   void readChat();
 }
 
-function updateHomepageHash(slug) {
+function updateHomepageHash() {
   const view = document.querySelector('[name="map-view"]:checked').value;
-  const circle = slug === 'volunteering' ? '' : slug;
-  const route = view === 'all' ? circle : circle + '/' + view;
+  const circle = $('map-filter').value;
+  const room = roomForCircle(circle);
+  let prefix = '';
+  if (room !== 'volunteering') prefix = room;
+  else if (circle) prefix = 'circle/' + encodeURIComponent(circle);
+  const route = view === 'all' ? prefix : prefix + '/' + view;
   const hash = route ? '#' + route : '';
   if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
 }
@@ -468,15 +482,15 @@ $('chat-rooms').onclick = event => {
   const button = event.target.closest('button');
   if (!button || $('chat-rooms').disabled) return;
   const slug = button.value;
-  updateHomepageHash(slug);
   selectChatRoom(slug);
+  updateHomepageHash();
 };
 
 function restoreHomepageRoute() {
   const route = window.homepageRoute(location.hash);
   if (!route) return;
   document.querySelector('[name="map-view"][value="' + route.view + '"]').checked = true;
-  selectChatRoom(route.room);
+  selectChatRoom(route.room, route.circle);
 }
 window.addEventListener('hashchange', restoreHomepageRoute);
 

@@ -38,6 +38,15 @@
   <script defer src="analytics.js"></script>
   <script>
     function homepageRoute(hash) {
+      // Map-only circles use an explicit prefix to keep legacy app routes available.
+      const circleRoute = /^#circle\/([^/]+)(?:\/(hosting|meeting|events|locations))?$/.exec(hash);
+      if (circleRoute) {
+        try {
+          const circle = decodeURIComponent(circleRoute[1]);
+          if (circle.length <= 80) return { room: 'volunteering', circle, view: circleRoute[2] || 'all' };
+        } catch { /* Invalid percent encoding is not a homepage route. */ }
+        return;
+      }
       // Keep older shared links readable.
       hash = hash.replace(/([#/])(hosting|meeting)s$/, '$1$2');
       const match = /^#(hackers|hitchhikers|radio)(?:\/(hosting|meeting|events|locations))?$/.exec(hash);
@@ -104,8 +113,8 @@
           <label><input type="radio" name="map-view" value="events"><span>Events</span></label>
           <label><input type="radio" name="map-view" value="locations"><span>Locations</span></label>
         </div>
-        <button id="member-map" type="button">Load members’ notes</button>
       </div>
+      <button id="member-map" type="button">Load members’ notes</button>
       <div id="event-map" aria-label="Map of traveler events"></div>
       <p id="map-status" role="status">Loading public map events…</p>
       <details id="add-note"><summary>Add map note</summary>

@@ -343,6 +343,24 @@ test.describe('Nostroots Web hub', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
+  test('shares the selected map circle through view changes and history', async ({ page }) => {
+    await page.goto('/#meetings');
+    await expect(page.getByRole('radio', { name: 'Meeting' })).toBeChecked();
+    const circle = page.locator('#map-filter');
+    await circle.selectOption('punks');
+    await expect(page).toHaveURL(/#circle\/punks\/meeting$/);
+    await page.getByRole('radio', { name: 'Events' }).check();
+    await expect(page).toHaveURL(/#circle\/punks\/events$/);
+    await page.reload();
+    await expect(circle).toHaveValue('punks');
+    await circle.selectOption('hitch');
+    await expect(page).toHaveURL(/#hitchhikers\/events$/);
+    await expect(page.locator('#room-name')).toHaveText('Hitchhikers');
+    await page.goBack();
+    await expect(circle).toHaveValue('punks');
+    await expect(page.locator('#room-name')).toHaveText('Volunteers');
+  });
+
   test('redirects legacy root hash routes to the web app', async ({ page }) => {
     await page.goto('/#stats');
 

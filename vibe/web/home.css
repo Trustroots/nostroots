@@ -22,10 +22,9 @@ body {
 .hub h2 { font-size: min(calc(1.325rem + 0.9vw), 2rem); }
 .hub h2 { margin: 1.5rem 0 .75rem; }
 .hub section { margin-bottom: 1.5rem; }
-.toolbar, .hub form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
-.toolbar { margin-bottom: .75rem; }
-.hub form { flex-direction: column; align-items: stretch; max-width: 38rem; margin-top: .75rem; }
-.toolbar label, .hub form label { display: grid; gap: .2rem; }
+#member-map { margin-bottom: .75rem; }
+.hub form { display: flex; gap: .75rem; flex-direction: column; align-items: stretch; max-width: 38rem; margin-top: .75rem; }
+.hub form label { display: grid; gap: .2rem; }
 .hub select, .hub textarea, .hub input:not([type=checkbox]), .hub button {
   font: inherit; border: 1px solid #879d95; border-radius: .25rem; padding: .4rem .65rem;
 }

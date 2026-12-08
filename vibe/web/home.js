@@ -104,6 +104,12 @@ function addCircle(value) {
 }
 for (const slug of [...(window.SQUATBRIDGE_CIRCLES?.slugs || [])].sort()) addCircle(slug);
 
+const squatbridgePublisher = '2bc711adfff0117a1bc3c234c1681d5bdabcb9582b06a664b555c4912cfbcb36';
+const calendarKinds = [31922, 31923];
+function isSquatbridgeCalendar(event) {
+  return event.pubkey === squatbridgePublisher && calendarKinds.includes(event.kind);
+}
+
 const profileKinds = [0, 10390, 30390];
 function normalizedUsername(candidate) {
   const name = typeof candidate === 'string' && candidate.trim().toLowerCase();
@@ -206,7 +212,8 @@ function renderPins() {
     count++;
     if (!pins) continue;
     const popup = document.createElement('div');
-    if ((tag(event, 'd') || '').startsWith('squatbridge:radar:')) {
+    const calendar = isSquatbridgeCalendar(event);
+    if (calendar || (tag(event, 'd') || '').startsWith('squatbridge:radar:')) {
       const source = document.createElement('strong');
       source.textContent = 'Squatbridge';
       popup.append(source, document.createElement('br'));
@@ -231,6 +238,10 @@ function renderPins() {
       const address = tag(event, 'address');
       if (address) popup.append(document.createElement('br'), address);
       popup.append(document.createElement('br'), 'SpaceAPI-reported hackerspace');
+    } else if (calendar) {
+      popup.append(tag(event, 'title') || 'Calendar event');
+      const venue = tag(event, 'location');
+      if (venue) popup.append(document.createElement('br'), venue);
     } else popup.append(event.content || tag(event, 'title') || 'Map event');
     if (circles.length) popup.append(document.createElement('br'), circles.join(' · '));
     popup.append(inspectButton(event));
@@ -254,7 +265,7 @@ function remember(url, events) {
   for (const event of events) {
     // Keep replacement place records even when their coordinates have been withdrawn.
     if (event.kind === 33000 && !PUBLIC.includes(url)) continue;
-    if (event.kind === 33000 || profileKinds.includes(event.kind) || position(event))
+    if (event.kind === 33000 || isSquatbridgeCalendar(event) || profileKinds.includes(event.kind) || position(event))
       seen.get(url).set(event.id, event);
   }
 }
@@ -277,7 +288,10 @@ async function readMap(url) {
   const relay = await connection(url, identity);
   // Query each stream separately so busy relays cannot crowd out labelled map events.
   const streams = [{ '#L': ['open-location-code'] }, { kinds: [30397, 30398] }, { kinds: profileKinds }, {}];
-  if (PUBLIC.includes(url)) streams.push({ kinds: [33000], '#L': ['physical-location'], limit: 1000 });
+  if (PUBLIC.includes(url)) {
+    streams.push({ kinds: [33000], '#L': ['physical-location'], limit: 1000 });
+    streams.push({ kinds: calendarKinds, authors: [squatbridgePublisher], limit: 3000 });
+  }
   const pages = await Promise.all(streams.map(filter => relay.query([{ limit: 150, ...filter }])));
   if (identity && identity !== member && identity.key !== member?.key) return;
   remember(url, pages.flat());

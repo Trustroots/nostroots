@@ -17,7 +17,7 @@ const USER_AGENT = "Nostroots/1.0 (+https://nos.trustroots.org; squatbridge pref
 
 const params = new URLSearchParams();
 params.set("limit", "500");
-params.set("fields", "title,url,date_time,offline,offline:map,offline:address,category,tag");
+params.set("fields", "title,url,date_time,offline,offline:map,offline:address,offline:squat,category,topic,tag");
 params.set("language", "en");
 params.append("facets[city][]", FILTER_VALUE);
 

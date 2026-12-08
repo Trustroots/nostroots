@@ -1,0 +1,81 @@
+name: Squatbridge
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Operation
+        options: [dry-run, pilot, sync]
+        default: dry-run
+      occurrence:
+        description: Exact occurrence identifier from the dry run (pilot only)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: squatbridge-publisher
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: inputs.mode == 'dry-run'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install locked importer dependencies
+        working-directory: vibe/web
+        run: pnpm install --ignore-workspace --frozen-lockfile --ignore-scripts
+      - name: Check importer
+        run: node --test vibe/web/scripts/squatbridge/bridge.test.mjs
+      - name: Read worldwide feed
+        run: node vibe/web/scripts/squatbridge/run.mjs dry-run
+
+  publish:
+    if: >-
+      github.ref_name == github.event.repository.default_branch && github.ref_protected &&
+      inputs.mode != 'dry-run' && (inputs.mode == 'pilot' || vars.SQUATBRIDGE_SYNC_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    environment: squatbridge
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install locked importer dependencies
+        working-directory: vibe/web
+        run: pnpm install --ignore-workspace --frozen-lockfile --ignore-scripts
+      - name: Check importer
+        run: node --test vibe/web/scripts/squatbridge/bridge.test.mjs
+      - name: Open delivery ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin refs/heads/squatbridge-state > /dev/null; then
+            git fetch --depth=1 origin refs/heads/squatbridge-state
+            git worktree add -b squatbridge-state "$RUNNER_TEMP/squatbridge-state" FETCH_HEAD
+          else
+            result=$?
+            test "$result" = 2
+            git worktree add --orphan -b squatbridge-state "$RUNNER_TEMP/squatbridge-state"
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Sign and publish to the two project relays
+        env:
+          MODE: ${{ inputs.mode || 'sync' }}
+          SQUATBRIDGE_PILOT: ${{ inputs.occurrence }}
+          SQUATBRIDGE_NSEC: ${{ secrets.SQUATBRIDGE_NSEC }}
+          SQUATBRIDGE_PUBKEY: ${{ vars.SQUATBRIDGE_PUBKEY }}
+          SQUATBRIDGE_STATE_DIR: ${{ runner.temp }}/squatbridge-state
+        run: node vibe/web/scripts/squatbridge/run.mjs "$MODE"

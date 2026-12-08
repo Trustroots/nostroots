@@ -248,6 +248,10 @@
       <p><strong>Decentralization:</strong> Unlike all existing hospitality networks, which are controlled by a single company or organization, Nostr is decentralized. It doesn't rely on a central server or entity. Instead, it operates through a network of independent servers (relays), allowing for greater resistance to censorship and central control.</p>
       <p><strong>Identity Verification:</strong> Nostr uses cryptographic keys for identity verification. Each user has a unique pair of keys (public and private) for identity and authentication, contrasting with reliance on user-provided information like email or phone number that is used on almost all existing networks. Trustroots supports <a href="https://nips.nostr.com/5">NIP-05</a>: your Trustroots username can be used as a Nostr identifier (<em>username</em>@trustroots.org), verified via <a href="https://www.trustroots.org/.well-known/nostr.json">www.trustroots.org/.well-known/nostr.json</a>. The Nostroots app uses this to link your profile and show your username on notes.</p>
 
+      <h4 id="is-nostr-quantum-safe">Is Nostr quantum-safe?</h4>
+      <p>No. A powerful enough quantum computer could work out your private key from your public key. Someone with that key could post map notes in your name. They could also read encrypted Nostr direct messages that they had saved, even years earlier. Nostroots does not currently use Nostr direct messages.</p>
+      <p>As of December 2026, nobody has publicly demonstrated this against a full-size Nostr key. You can <a href="https://cipher.fail/secp256k1/">check the current status of secp256k1</a>, the elliptic curve Nostr uses.</p>
+
       <h4>ActivityPub, Solid vs Nostr</h4>
       <p>ActivityPub heavily relies on specific domains and sysadmins running servers. Solid is similar, but the protocol is kind of W3C-bloat. And there's no good profile portability. So if your favorite ActivityPub/Solid hospex network goes rogue and you want to move elsewhere, you're out of luck.</p>
       <blockquote><strong>Note:</strong> <a href="https://gitlab.com/soapbox-pub/mostr">mostr</a> is a project to bridge ActivityPub and Nostr.</blockquote>

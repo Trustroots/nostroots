@@ -165,6 +165,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 
 - List conversations beside the message pane on desktop and above it on mobile. Open Volunteers automatically when chat comes into view with a signer available, and load a selected room immediately.
 
+- Selecting Hackers, Hitchhikers or Radio sets the homepage fragment and matching map circle. Direct links and browser history restore the selection. Volunteers uses the unfiltered map and the homepage URL without a fragment.
 - Show Volunteers, Hackers, Hitchhikers and Radio using the same kind-1 topics and restricted relay as their Trustroots pages.
 - Place an icon-only send button beside the message field on desktop and mobile. Give both controls accessible names and omit the visible field label.
 - For website chat messages signed by the published `_@trustroots.org` service key, link the member named in that event’s `trustroots_username` tag. Ignore this attribution tag on other signers’ events. For member-signed posts, show available Trustroots username metadata or a shortened npub with the full key available.

@@ -41,6 +41,7 @@
       var path = window.location.pathname.replace(/\/index\.html$/, '/');
       var isRoot = path === '/' || path === '';
       if (!isRoot) return;
+      if (['#hackers', '#hitchhikers', '#radio'].includes(window.location.hash)) return;
       if (!window.location.hash && !window.location.search) return;
       window.location.replace('/web/' + window.location.search + window.location.hash);
     })();

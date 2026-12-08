@@ -301,6 +301,24 @@ test.describe('Nostroots Web hub', () => {
     }
   });
 
+  test('restores chat and map circles from homepage fragments', async ({ page }) => {
+    await page.goto('/#hackers');
+    await expect(page.locator('#room-name')).toHaveText('Hackers');
+    await expect(page.locator('#map-filter')).toHaveValue('hackers');
+    await page.getByRole('button', { name: 'Hitchhikers', exact: true }).click();
+    await expect(page).toHaveURL(/\/#hitchhikers$/);
+    await expect(page.locator('#map-filter')).toHaveValue('hitch');
+    await page.reload();
+    await expect(page.locator('#room-name')).toHaveText('Hitchhikers');
+    await page.getByRole('button', { name: 'Volunteers', exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('#map-filter')).toHaveValue('');
+    await page.goBack();
+    await expect(page.locator('#map-filter')).toHaveValue('hitch');
+    await page.goBack();
+    await expect(page.locator('#room-name')).toHaveText('Hackers');
+  });
+
   test('redirects legacy root hash routes to the web app', async ({ page }) => {
     await page.goto('/#stats');
 

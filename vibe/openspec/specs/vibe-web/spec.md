@@ -2,6 +2,8 @@
 
 ## Purpose
 
+The entire Nostroots Web workspace is deprecated. Feature development has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+
 Define current behavior for the standalone Vibe Web static workspace, including
 the root hub, `/web/` Nostroots Web app, routing, relay/key behavior,
 experiments, examples, and testing expectations.
@@ -150,7 +152,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
   (`examples/squatbridge/`) as default web experiences
 - **AND** it MUST show the "Get the app" download section (`#download-section`)
   with Android and iOS store links, top-nav Android and iOS store links, hub lead
-  copy that mentions getting the mobile app, and the NIP-7 info modal bullet
+  copy that identifies Nostroots Web as deprecated and links first to https://www.trustroots.org/, and the NIP-7 info modal bullet
   recommending mobile app install
 - **AND** additional experimental experiences (Food Circle, Nostrail, Rideshares, Radiostr, Hitchhiking Chat, Hitchwiki,
   Hitchwiki Maps, and third-party links such as Treasures and Miti) MUST remain hidden

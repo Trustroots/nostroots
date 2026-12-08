@@ -109,7 +109,8 @@ test.describe('Nostroots Web hub', () => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { name: 'Nostroots', exact: true })).toBeVisible();
-    await expect(page.locator('.lead')).toContainText('Open your Trustroots profile, read traveler notes');
+    await expect(page.locator('.lead')).toContainText('Nostroots Web is deprecated');
+    await expect(page.locator('.lead a').first()).toHaveAttribute('href', 'https://www.trustroots.org/');
     await expect(page.getByRole('link', { name: 'learn why Nostroots is built on Nostr' })).toHaveAttribute('href', 'background/');
     await expect(page.getByRole('link', { name: 'Background' }).first()).toHaveAttribute('href', 'background/');
     await expect(page.locator('#android').getByRole('link', { name: 'Get on Google Play' })).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=org.trustroots.nostroots');

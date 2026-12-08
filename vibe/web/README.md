@@ -1,5 +1,7 @@
 # Nostroots Web
 
+**Deprecated.** Feature development for Nostroots Web has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+
 Static web workspace for Nostroots browser experiences.
 
 **Live version:** [https://nos.trustroots.org/](https://nos.trustroots.org/)

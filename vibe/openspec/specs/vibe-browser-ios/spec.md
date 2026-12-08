@@ -2,6 +2,8 @@
 
 ## Purpose
 
+The Nostroots Browser iOS app is deprecated. Feature development has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+
 Define current behavior for the native Nostroots iOS shell, including
 WKWebView loading, native-backed NIP-07, local key storage, permissions,
 settings, and native push bridging.

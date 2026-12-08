@@ -1,5 +1,7 @@
 # Vibe Push Notification Daemon
 
+**Deprecated.** Feature development for the Vibe APNs daemon for Nostroots Browser has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+
 This daemon is isolated from `nr-notification-daemon`. It listens for Vibe-only
 encrypted kind `10396` subscription events, stores APNs tokens and plus-code
 filters by pubkey, matches incoming map-note events, and sends APNs payloads to

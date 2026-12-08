@@ -2,6 +2,8 @@
 
 ## Purpose
 
+The Nostroots desktop extension is deprecated. Feature development has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+
 Define current behavior for the standalone desktop browser extension that
 provides a local Manifest V3 NIP-07 signer for Nostroots and compatible Nostr
 web apps.

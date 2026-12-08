@@ -29,7 +29,7 @@ step for the main pages.
 - **GIVEN** a user opens the Vibe Web root page in a normal browser
 - **WHEN** the page renders and the client is not detected as an in-app WebView
 - **THEN** it MUST act as a hub for Nostroots Web, background information,
-  the community map and chat, classic Trustroots network settings, the mobile app link, and optional
+  the community map and chat, the Trustroots homepage, the mobile app link, and optional
   experimental experiences.
 
 #### Scenario: Concise hub titles
@@ -144,6 +144,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 
 #### Scenario: Root directory
 
+- The root header links the white Trustroots tree and wordmark to https://www.trustroots.org/.
 - The root MUST use grouped text links for web experiences, wikis, third-party apps and desktop extensions.
 - All experimental links MUST be visible on first load in their respective groups.
 - A single Mobile app link leads to https://team.trustroots.org/apps/. The separate app download route remains available.
@@ -167,7 +168,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 - Show Volunteers, Hackers, Hitchhikers and Radio using the same kind-1 topics and restricted relay as their Trustroots pages.
 - Place an icon-only send button beside the message field on desktop and mobile. Give both controls accessible names and omit the visible field label.
 - For website chat messages signed by the published `_@trustroots.org` service key, link the member named in that event’s `trustroots_username` tag. Ignore this attribution tag on other signers’ events. For member-signed posts, show available Trustroots username metadata or a shortened npub with the full key available.
-- Use the signer’s NIP-42-authenticated connection to nip42.trustroots.org for topic reads and writes. On authentication failure, keep the conversation closed. Link to the corresponding Trustroots page.
+- Use the signer’s NIP-42-authenticated connection to nip42.trustroots.org for topic reads and writes. On authentication failure, keep the conversation closed. Link the Trustroots tree logo beside the room name to the corresponding Trustroots page.
 
 #### Scenario: In-app WebView visit
 
@@ -175,7 +176,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
   itself as in-app
 - **WHEN** the page renders
 - **THEN** the hub MUST still show the listed community apps;
-  the Trustroots.org link MUST be hidden, and experimental apps and external
+  the header wordmark, experimental apps and external
   third-party links MUST be visible
 - **AND** it MUST hide the hub Mobile app link, background-page download cards that share
   `#download-section`, the hub lead copy, the Web experiences heading and

@@ -135,6 +135,9 @@ test('signs map notes for the selected audience and authenticates chat directly 
     messages.set(event.id, event);
   }
   await page.getByRole('button', { name: 'Radio', exact: true }).click();
+  const roomLink = page.getByRole('link', { name: 'View on Trustroots' });
+  await expect(roomLink).toHaveAttribute('href', 'https://www.trustroots.org/circles/radio');
+  await expect(roomLink.getByRole('img')).toBeVisible();
   for (const username of ['alice', 'bob']) {
     const message = page.locator('#chat-log li').filter({ hasText: 'From ' + username });
     await expect(message.getByRole('link', { name: username })).toHaveAttribute('href', 'https://trustroots.org/profile/' + username);

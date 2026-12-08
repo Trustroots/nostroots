@@ -46,8 +46,6 @@ function hideAppDownloadPrompts() {
   var downloadSection = document.getElementById('download-section');
   if (downloadSection) downloadSection.hidden = true;
 
-  var trustrootsCard = document.getElementById('trustroots-card');
-  if (trustrootsCard) trustrootsCard.hidden = true;
 
   document.querySelectorAll(
     '.hub-nav a[data-umami-event-target="android-app"], .hub-nav a[data-umami-event-target="ios-app"]'

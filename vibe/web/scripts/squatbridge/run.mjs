@@ -1,16 +1,17 @@
 import { execFileSync } from 'node:child_process';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pilotPages } from './radar.mjs';
 import { scan } from './scan.mjs';
 import { deliver, prepare, relayWriter, signer } from './publish.mjs';
 
 const mode = process.argv[2] || 'dry-run';
-if (!['dry-run', 'pilot', 'sync'].includes(mode)) throw new Error('Unknown Squatbridge mode');
-const pilot = process.env.SQUATBRIDGE_PILOT;
-if (mode === 'pilot' && !pilot) throw new Error('Specify the pilot occurrence d from a dry run');
+if (!['dry-run', 'pilot-preview', 'pilot', 'sync'].includes(mode)) throw new Error('Unknown Squatbridge mode');
+const regional = mode === 'pilot' || mode === 'pilot-preview';
+const pages = regional ? pilotPages() : undefined;
 
-if (mode === 'dry-run') {
-  await scan();
+if (mode === 'dry-run' || mode === 'pilot-preview') {
+  await scan({ pages });
 } else {
   const { pubkey, sign } = signer(process.env.SQUATBRIDGE_NSEC, process.env.SQUATBRIDGE_NPUB);
   const directory = process.env.SQUATBRIDGE_STATE_DIR;
@@ -36,11 +37,11 @@ if (mode === 'dry-run') {
     }
   }
   const pending = prepare({
-    scan: await scan(),
+    scan: await scan({ pages }),
     state,
     pubkey,
     sign,
-    pilot: mode === 'pilot' ? pilot : undefined,
+    pilot: regional,
   });
   console.log('Pending signed events:', pending.length);
   const writer = relayWriter();

@@ -74,19 +74,7 @@ export function prepare({ scan, state, pubkey, sign, pilot, now = Math.floor(Dat
     const event = sign({ ...draft, created_at: record.created_at });
     pending.push({ record, event });
   }
-  let entries = [...scan.entries.values()];
-  if (pilot) {
-    const entry = scan.entries.get(pilot);
-    if (
-      !entry ||
-      entry.start <= now ||
-      !entry.draft.tags.some(([name]) => name === 'g') ||
-      scan.withdrawals.has(entry.source)
-    ) {
-      throw new Error('Pilot must identify one upcoming geolocated occurrence in the dry run');
-    }
-    entries = [entry];
-  }
+  const entries = [...scan.entries.values()];
   stage('profile', '', profile);
   const live = new Set();
   const addresses = occurrenceAddresses(entries, state, now, pilot);
@@ -100,24 +88,22 @@ export function prepare({ scan, state, pubkey, sign, pilot, now = Math.floor(Dat
     stage(key, source, draft);
     Object.assign(state.events[key], { occurrence: entry.d, until: entry.until });
   }
-  if (!pilot) {
-    for (const [key, record] of Object.entries(state.events)) {
-      if (key === 'profile' || live.has(key)) continue;
-      const [kind, ...id] = key.split(':');
-      const d = id.join(':');
-      const otherKind = kind === '31922' ? '31923' : '31922';
-      if (scan.withdrawals.has(record.source) || record.withdrawn || live.has(otherKind + ':' + d)) {
-        const coordinate = kind + ':' + pubkey + ':' + d;
-        stage(key, record.source, {
-          kind: 5,
-          content: '',
-          tags: [
-            ['a', coordinate],
-            ['k', kind],
-          ],
-        });
-        state.events[key].withdrawn = true;
-      }
+  for (const [key, record] of Object.entries(state.events)) {
+    if (key === 'profile' || live.has(key)) continue;
+    const [kind, ...id] = key.split(':');
+    const d = id.join(':');
+    const otherKind = kind === '31922' ? '31923' : '31922';
+    if (scan.withdrawals.has(record.source) || (!pilot && record.withdrawn) || live.has(otherKind + ':' + d)) {
+      const coordinate = kind + ':' + pubkey + ':' + d;
+      stage(key, record.source, {
+        kind: 5,
+        content: '',
+        tags: [
+          ['a', coordinate],
+          ['k', kind],
+        ],
+      });
+      state.events[key].withdrawn = true;
     }
   }
   return pending;

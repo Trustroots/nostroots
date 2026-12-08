@@ -28,11 +28,12 @@ async function readJson(url, { optional = false } = {}) {
   }
 }
 
-export async function* radarPages(read = readJson, limit = 100) {
+export async function* radarPages(read = readJson, limit = 100, facets = {}) {
   let total;
   async function page(offset, size) {
     const url = new URL('search/events.json', API);
     url.search = new URLSearchParams({ fields: FIELDS, limit: size, offset });
+    for (const [field, value] of Object.entries(facets)) url.searchParams.set('facets[' + field + '][]', value);
     const data = await read(url);
     const count = Number(data.count);
     if (!Number.isSafeInteger(count) || count < 0 || !('result' in data))
@@ -54,6 +55,11 @@ export async function* radarPages(read = readJson, limit = 100) {
     console.error('Radar offset %d of %d', offset, total);
     yield rows;
   }
+}
+
+export async function* pilotPages(read = readJson, limit = 100) {
+  yield* radarPages(read, limit, { city: 'Berlin', country: 'DE' });
+  yield* radarPages(read, limit, { country: 'NL' });
 }
 
 function coordinates(venue) {

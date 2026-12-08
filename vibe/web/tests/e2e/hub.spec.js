@@ -168,7 +168,7 @@ test.describe('Nostroots Web hub', () => {
     await mockNip7ProviderWithoutKey(page);
     await page.goto('/');
 
-    const keyStatusButton = page.getByRole('button', { name: 'No Nostr key detected. About Nostr keys' });
+    const keyStatusButton = page.getByRole('button', { name: 'Connect Nostr signer' });
     await expect(keyStatusButton).toBeVisible();
     await keyStatusButton.click();
 
@@ -192,7 +192,7 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#web-experiences-section .section-lead')).toBeHidden();
     await expect(page.locator('#trustroots-card')).toBeHidden();
     await expect(page.locator('#nostroots-web-card')).toBeHidden();
-    await expect(page.getByRole('link', { name: /Food Circle/ })).toBeHidden();
+    await expect(page.getByRole('link', { name: /Food Circle/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /Squatbridge/ })).toBeVisible();
 
     await context.close();

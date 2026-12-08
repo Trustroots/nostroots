@@ -162,12 +162,12 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   expect(pilotLng).toBeCloseTo(4.88922, 4);
   await page.locator('#map-filter').selectOption('');
 
-  await page.getByRole('radio', { name: 'Hostings' }).check();
+  await page.getByRole('radio', { name: 'Hosting' }).check();
   await expect(page.locator('#map-status')).toHaveText('3 mapped hosting offers.');
   expect(await markerTexts()).toEqual(expect.arrayContaining(['river-travels', 'older-host', 'legacy-host']));
   expect(await page.evaluate(() => window.__mapMarkers[0].popup.querySelector('a').href))
     .toBe('https://trustroots.org/profile/river-travels');
-  await page.getByRole('radio', { name: 'Meetings' }).check();
+  await page.getByRole('radio', { name: 'Meeting' }).check();
   await expect(page.locator('#map-status')).toHaveText('1 mapped meeting.');
   expect((await markerTexts())[0]).toContain('Coffee together?');
   await page.getByRole('radio', { name: 'Locations' }).check();

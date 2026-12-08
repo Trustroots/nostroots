@@ -157,12 +157,12 @@ function isPersonalHostingNote(event) {
 }
 
 function personalMapCategory(event) {
-  if (isImportedHostOffer(event)) return 'hostings';
+  if (isImportedHostOffer(event)) return 'hosting';
   if (event.kind !== 30397 && event.kind !== 30398) return;
-  if (isPersonalHostingNote(event)) return 'hostings';
+  if (isPersonalHostingNote(event)) return 'hosting';
   const topics = event.tags.filter(([key]) => key === 't').map(([, value]) => value);
-  if (topics.includes('wanttomeet') || /^\s*#wanttomeet\b/i.test(event.content)) return 'meetings';
-  if (topics.includes('signal') && topics.some(topic => ['coffee', 'drinks', 'explore'].includes(topic))) return 'meetings';
+  if (topics.includes('wanttomeet') || /^\s*#wanttomeet\b/i.test(event.content)) return 'meeting';
+  if (topics.includes('signal') && topics.some(topic => ['coffee', 'drinks', 'explore'].includes(topic))) return 'meeting';
 }
 
 function mapProfileKey(event, category = personalMapCategory(event)) {
@@ -202,7 +202,7 @@ function renderPins() {
   let count = 0;
   const records = [...latest.values()].sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
   const usernames = new Map();
-  if (['hostings', 'meetings', 'all'].includes(view)) {
+  if (['hosting', 'meeting', 'all'].includes(view)) {
     for (const event of records) {
       const key = mapProfileKey(event);
       if (!key || usernames.has(key) || expired(event)) continue;
@@ -248,7 +248,7 @@ function renderPins() {
         }
         popup.append(typeof name === 'string' && name || 'Traveler');
       }
-      if (personalCategory === 'meetings' && event.content) popup.append(document.createElement('br'), event.content);
+      if (personalCategory === 'meeting' && event.content) popup.append(document.createElement('br'), event.content);
     } else if (location) {
       const title = document.createElement('strong');
       title.textContent = location.name;
@@ -272,7 +272,7 @@ function renderPins() {
       .bindPopup(popup)
       .addTo(pins);
   }
-  const noun = { all: 'item', hostings: 'hosting offer', meetings: 'meeting', events: 'event', locations: 'location' }[view];
+  const noun = { all: 'item', hosting: 'hosting offer', meeting: 'meeting', events: 'event', locations: 'location' }[view];
   $('map-status').textContent = map
     ? count + ' mapped ' + noun + (count === 1 ? '.' : 's.')
     : 'Could not load the map. You can enter a geohash to post.';
@@ -458,10 +458,9 @@ function selectChatRoom(slug) {
 
 function updateHomepageHash(slug) {
   const view = document.querySelector('[name="map-view"]:checked').value;
-  const parts = [];
-  if (slug !== 'volunteering') parts.push(slug);
-  if (view !== 'all') parts.push(view);
-  const hash = parts.length ? '#' + parts.join('/') : '';
+  const circle = slug === 'volunteering' ? '' : slug;
+  const route = view === 'all' ? circle : circle + '/' + view;
+  const hash = route ? '#' + route : '';
   if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
 }
 

@@ -38,9 +38,12 @@
   <script defer src="analytics.js"></script>
   <script>
     function homepageRoute(hash) {
-      const match = /^#(hackers|hitchhikers|radio)(?:\/(hostings|meetings|events|locations))?$/.exec(hash);
+      // Keep older shared links readable.
+      hash = hash.replace(/([#/])(hosting|meeting)s$/, '$1$2');
+      const match = /^#(hackers|hitchhikers|radio)(?:\/(hosting|meeting|events|locations))?$/.exec(hash);
       if (match) return { room: match[1], view: match[2] || 'all' };
-      if (/^#(hostings|meetings|events|locations)$/.test(hash)) return { room: 'volunteering', view: hash.slice(1) };
+      const allCircles = /^#\/?(hosting|meeting|events|locations)$/.exec(hash);
+      if (allCircles) return { room: 'volunteering', view: allCircles[1] };
       if (!hash) return { room: 'volunteering', view: 'all' };
     }
     (function () {
@@ -92,15 +95,15 @@
     <p>Explore the Trustroots map, join a circle chat, and find community apps on Nostr.</p>
     <div class="hub-columns">
     <section class="map-column" aria-label="Map">
-      <div class="map-views" role="group" aria-label="Map view">
-        <label><input type="radio" name="map-view" value="all" checked><span>All</span></label>
-        <label><input type="radio" name="map-view" value="hostings"><span>Hostings</span></label>
-        <label><input type="radio" name="map-view" value="meetings"><span>Meetings</span></label>
-        <label><input type="radio" name="map-view" value="events"><span>Events</span></label>
-        <label><input type="radio" name="map-view" value="locations"><span>Locations</span></label>
-      </div>
-      <div class="toolbar">
-        <label>Trustroots circle <select id="map-filter"><option value="">All circles</option></select></label>
+      <div class="map-filters">
+        <select id="map-filter" aria-label="Trustroots circle"><option value="">All circles</option></select>
+        <div class="map-views" role="group" aria-label="Map view">
+          <label><input type="radio" name="map-view" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="map-view" value="hosting"><span>Hosting</span></label>
+          <label><input type="radio" name="map-view" value="meeting"><span>Meeting</span></label>
+          <label><input type="radio" name="map-view" value="events"><span>Events</span></label>
+          <label><input type="radio" name="map-view" value="locations"><span>Locations</span></label>
+        </div>
         <button id="member-map" type="button">Load members’ notes</button>
       </div>
       <div id="event-map" aria-label="Map of traveler events"></div>
@@ -167,12 +170,13 @@
     </section>
     <section id="wikis-section" aria-labelledby="wikis-heading">
       <h3 id="wikis-heading">Wikis</h3>
+      <p>Log in with your Trustroots Nostr key (beta).</p>
       <ul class="directory">
-        <li><a href="https://wiki.trustroots.org/">Trustroots Wiki</a><p>Read and improve community documentation about Trustroots, travel, and volunteering.</p></li>
-        <li><a href="https://nomadwiki.org/">Nomadwiki</a><p>Browse practical travel knowledge written by nomads and independent travelers.</p></li>
-        <li><a href="https://trashwiki.org/">Trashwiki</a><p>Find community guides to dumpster diving, reuse, free food, and reducing waste.</p></li>
-        <li><a href="https://hitchwiki.org/">Hitchwiki</a><p>Read practical hitchhiking guides, routes, and advice shared by travelers.</p></li>
-        <li><a href="https://maps.hitchwiki.org/">Hitchwiki Maps</a><p>Find and share hitchhiking spots on a community-built global map.</p></li>
+        <li><a href="https://wiki.trustroots.org/">Trustroots Wiki</a><p>Trustroots guides and volunteer resources.</p></li>
+        <li><a href="https://nomadwiki.org/">Nomadwiki</a><p>Travel tips from nomads.</p></li>
+        <li><a href="https://trashwiki.org/">Trashwiki</a><p>Dumpster diving, free food, and reuse.</p></li>
+        <li><a href="https://hitchwiki.org/">Hitchwiki</a><p>Hitchhiking routes and advice.</p></li>
+        <li><a href="https://maps.hitchwiki.org/">Hitchwiki Maps</a><p>Find and share hitchhiking spots.</p></li>
       </ul>
     </section>
     <section id="browser-extensions-section" aria-labelledby="browser-extensions-heading">

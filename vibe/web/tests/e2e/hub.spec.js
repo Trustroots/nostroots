@@ -320,10 +320,10 @@ test.describe('Nostroots Web hub', () => {
   });
 
   test('shares map views alone and with a chat room', async ({ page }) => {
-    await page.goto('/#hostings');
-    await expect(page.getByRole('radio', { name: 'Hostings' })).toBeChecked();
+    await page.goto('/#hosting');
+    await expect(page.getByRole('radio', { name: 'Hosting' })).toBeChecked();
     await page.getByRole('button', { name: 'Hitchhikers', exact: true }).click();
-    await expect(page).toHaveURL(/#hitchhikers\/hostings$/);
+    await expect(page).toHaveURL(/#hitchhikers\/hosting$/);
     await page.getByRole('radio', { name: 'Events' }).check();
     await expect(page).toHaveURL(/#hitchhikers\/events$/);
     await page.reload();
@@ -331,8 +331,12 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#room-name')).toHaveText('Hitchhikers');
     await expect(page.locator('#map-filter')).toHaveValue('hitch');
     await page.getByRole('button', { name: 'Volunteers', exact: true }).click();
+    await expect(page).toHaveURL(/#\/events$/);
+    await page.reload();
+    await expect(page.locator('#map-filter')).toHaveValue('');
+    await expect(page.getByRole('radio', { name: 'Events' })).toBeChecked();
     await page.getByRole('radio', { name: 'Locations' }).check();
-    await expect(page).toHaveURL(/#locations$/);
+    await expect(page).toHaveURL(/#\/locations$/);
     await page.goBack();
     await expect(page.getByRole('radio', { name: 'Events' })).toBeChecked();
     await page.getByRole('radio', { name: 'All', exact: true }).check();

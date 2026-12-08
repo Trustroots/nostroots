@@ -117,7 +117,7 @@ body {
 #chat-form { grid-area: composer; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .55rem; max-width: none; margin: .75rem 0 0; padding-top: .75rem; border-top: 1px solid var(--line); }
 #chat-form textarea { min-width: 0; min-height: 2.75rem; max-height: 8rem; resize: vertical; border-radius: .55rem; background: white; }
 #chat-form button { display: grid; place-items: center; align-self: end; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: .55rem; }
-.map-views { width: fit-content; display: flex; margin-bottom: .75rem; background: #eaf1ee; padding: 3px; border-radius: .55rem; }
+.map-views { width: fit-content; max-width: 100%; display: flex; flex-wrap: wrap; margin-bottom: .75rem; background: #eaf1ee; padding: 3px; border-radius: .55rem; }
 .map-views label { position: relative; cursor: pointer; }
 .map-views input { position: absolute; opacity: 0; }
 .map-views span { display: block; padding: .5rem 1rem; border-radius: .4rem; }

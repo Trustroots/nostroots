@@ -44,6 +44,11 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   const importer = generateSecretKey();
   const events = [
     hosting,
+    finalizeEvent({
+      kind: 30391, content: 'Legacy offer', created_at: timestamp,
+      tags: [['d', 'trustroots:offer:example'], ['original_created_at', '1503059113'], ['g', 'u33dc1'], ['linkPath', '/profile/legacy-host']],
+    }, importer),
+    mapEvent(generateSecretKey(), '#wanttomeet Coffee together?', timestamp, ''),
     mapEvent(secret, 'If you visit my town, I am available to host you.', timestamp, ''),
     mapEvent(secret, '#hosting Spare bed for the weekend.', timestamp, ''),
     mapEvent(secret, 'We can host a bike repair event this weekend.', timestamp, ''),
@@ -131,7 +136,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
 
   await page.goto('/');
   await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
-  await expect(page.locator('#map-status')).toHaveText('9 mapped items.');
+  await expect(page.locator('#map-status')).toHaveText('11 mapped items.');
   expect([...connectedRelays].sort()).toEqual([...relays].sort());
   const markerTexts = () =>
     page.evaluate(() => window.__mapMarkers.map((marker) => marker.popup?.textContent || ''));
@@ -145,7 +150,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       'Example WorkshopExample StreetSpaceAPI-reported hackerspacehackers',
     ]),
   );
-  expect(await markerTexts()).toHaveLength(9); // The shared signed event arrived from both relays.
+  expect(await markerTexts()).toHaveLength(11); // The shared signed event arrived from both relays.
 
   expect([...calendarRequests].sort()).toEqual([...relays].sort());
   await page.getByRole('radio', { name: 'Events' }).check();
@@ -157,11 +162,14 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   expect(pilotLng).toBeCloseTo(4.88922, 4);
   await page.locator('#map-filter').selectOption('');
 
-  await page.getByRole('radio', { name: 'Profiles' }).check();
-  await expect(page.locator('#map-status')).toHaveText('2 mapped profiles.');
-  expect(await markerTexts()).toEqual(expect.arrayContaining(['river-travels', 'older-host']));
+  await page.getByRole('radio', { name: 'Hostings' }).check();
+  await expect(page.locator('#map-status')).toHaveText('3 mapped hosting offers.');
+  expect(await markerTexts()).toEqual(expect.arrayContaining(['river-travels', 'older-host', 'legacy-host']));
   expect(await page.evaluate(() => window.__mapMarkers[0].popup.querySelector('a').href))
     .toBe('https://trustroots.org/profile/river-travels');
+  await page.getByRole('radio', { name: 'Meetings' }).check();
+  await expect(page.locator('#map-status')).toHaveText('1 mapped meeting.');
+  expect((await markerTexts())[0]).toContain('Coffee together?');
   await page.getByRole('radio', { name: 'Locations' }).check();
   await expect(page.locator('#map-status')).toHaveText('1 mapped location.');
   expect(await markerTexts()).toEqual(['Example WorkshopExample StreetSpaceAPI-reported hackerspacehackers']);

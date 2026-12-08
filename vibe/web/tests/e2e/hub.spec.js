@@ -320,10 +320,10 @@ test.describe('Nostroots Web hub', () => {
   });
 
   test('shares map views alone and with a chat room', async ({ page }) => {
-    await page.goto('/#profiles');
-    await expect(page.getByRole('radio', { name: 'Profiles' })).toBeChecked();
+    await page.goto('/#hostings');
+    await expect(page.getByRole('radio', { name: 'Hostings' })).toBeChecked();
     await page.getByRole('button', { name: 'Hitchhikers', exact: true }).click();
-    await expect(page).toHaveURL(/#hitchhikers\/profiles$/);
+    await expect(page).toHaveURL(/#hitchhikers\/hostings$/);
     await page.getByRole('radio', { name: 'Events' }).check();
     await expect(page).toHaveURL(/#hitchhikers\/events$/);
     await page.reload();

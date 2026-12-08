@@ -117,26 +117,37 @@
           <p id="chat-status" role="status">Connect your signer to read messages.</p>
           <ol id="chat-log" aria-label="Messages"></ol>
           <form id="chat-form" hidden>
-            <label>Message <textarea name="content" required maxlength="500"></textarea></label>
-            <button>Post message</button>
+            <textarea name="content" aria-label="Message" required maxlength="500"></textarea>
+            <button type="submit" aria-label="Post message" title="Post message">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2"/>
+              </svg>
+            </button>
           </form>
         </div>
       </div>
     </section>
+    <template id="inspect-event-control">
+      <button type="button" class="inspect-event" aria-label="Inspect Nostr event" title="Inspect Nostr event" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-4-14-2 18"/></svg></button>
+    </template>
+    <dialog id="event-inspector" aria-labelledby="event-inspector-title">
+      <header><h2 id="event-inspector-title">Nostr event</h2><button type="button" autofocus>Close</button></header>
+      <pre></pre>
+    </dialog>
     <div id="directory">
     <section id="web-experiences-section" aria-labelledby="web-experiences-heading">
       <h3 id="web-experiences-heading">Community apps</h3>
       <ul class="directory">
         <li><a id="trustroots-card"
         href="https://www.trustroots.org/profile/edit/networks"
-        data-default-href="https://www.trustroots.org/profile/edit/networks"><span class="directory-icon" aria-hidden="true">🌱</span>Trustroots.org</a><p id="trustroots-card-description">Manage your classic Trustroots profile, networks, and account settings.</p></li>
-        <li><a id="nostroots-web-card" href="web/"><span class="directory-icon" aria-hidden="true">🗺️</span>Nostroots Web sketch</a> · Deprecated and unmaintained<p>Explore the map, chat, and profiles in this early sketch.</p></li>
-        <li><a href="food/"><span class="directory-icon" aria-hidden="true">🥕</span>Food Circle</a><p>Find free food, share surplus, and discover community fridges, food pop-ups, restaurants, and dumpster-diving spots nearby.</p></li>
-        <li><a href="examples/squatbridge/"><span class="directory-icon" aria-hidden="true">🏠</span>Squatbridge</a><p>Browse radar.squat.net events on a map and manually share them to Nostr.</p></li>
-        <li><a href="nostrail/"><span class="directory-icon" aria-hidden="true">🧭</span>Nostrail</a><p>Share your approximate area with selected Trustroots people through the Nostroots app signer.</p></li>
-        <li><a href="examples/radiostr/"><span class="directory-icon" aria-hidden="true">📻</span>Radiostr</a><p>Listen to internet radio together — chat and tune into what others are playing.</p></li>
-        <li><a href="examples/rideshares/"><span class="directory-icon" aria-hidden="true">🚙</span>Rideshares</a><p>Find a driver or co-hitchhiker, share a lift offer, and privately connect with people going your way.</p></li>
-        <li><a href="https://hitchhiking.org/chat/#test"><span class="directory-icon" aria-hidden="true">🎒</span>Hitchhiking Chat</a><p>Chat with hitchhikers and connect with the wider hitchhiking community.</p></li>
+        data-default-href="https://www.trustroots.org/profile/edit/networks"><img class="directory-icon" src="https://www.trustroots.org/img/favicon@2x.png" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Trustroots.org</a><p id="trustroots-card-description">Manage your classic Trustroots profile, networks, and account settings.</p></li>
+        <li><a id="nostroots-web-card" href="web/"><img class="directory-icon" src="favicon.svg" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Nostroots Web sketch</a> · Deprecated and unmaintained<p>Explore the map, chat, and profiles in this early sketch.</p></li>
+        <li><a href="food/"><img class="directory-icon" src="favicon.svg" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Food Circle</a><p>Find free food, share surplus, and discover community fridges, food pop-ups, restaurants, and dumpster-diving spots nearby.</p></li>
+        <li><a href="examples/squatbridge/"><img class="directory-icon" src="favicon.svg" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Squatbridge</a><p>Browse radar.squat.net events on a map and manually share them to Nostr.</p></li>
+        <li><a href="nostrail/"><img class="directory-icon" src="favicon.svg" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Nostrail</a><p>Share your approximate area with selected Trustroots people through the Nostroots app signer.</p></li>
+        <li><a href="examples/radiostr/"><img class="directory-icon" src="examples/radiostr/favicon.svg" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Radiostr</a><p>Listen to internet radio together — chat and tune into what others are playing.</p></li>
+        <li><a href="examples/rideshares/"><img class="directory-icon" src="examples/rideshares/icon-192.png" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Rideshares</a><p>Find a driver or co-hitchhiker, share a lift offer, and privately connect with people going your way.</p></li>
+        <li><a href="https://hitchhiking.org/chat/#test"><img class="directory-icon" src="https://hitchhiking.org/favicon.ico" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Hitchhiking Chat</a><p>Chat with hitchhikers and connect with the wider hitchhiking community.</p></li>
       </ul>
     </section>
     <section id="wikis-section" aria-labelledby="wikis-heading">
@@ -152,8 +163,8 @@
     <section id="third-party-section" aria-labelledby="third-party-heading">
       <h3 id="third-party-heading">Third-party apps</h3>
       <ul class="directory">
-        <li><a href="https://treasures.to/" target="_blank" rel="noopener noreferrer"><span class="directory-icon" aria-hidden="true">💎</span>Treasures</a><p>Join a Nostr-powered treasure hunt. Hide treasures, find them, and meet explorers worldwide.</p></li>
-        <li><a href="https://www.letsmiti.app/" target="_blank" rel="noopener noreferrer"><span class="directory-icon" aria-hidden="true">🪴</span>Let's Miti</a><p>Try the third-party experimental Miti app from the traveler web app list.</p></li>
+        <li><a href="https://treasures.to/" target="_blank" rel="noopener noreferrer"><img class="directory-icon" src="https://treasures.to/favicon-32x32.png" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Treasures</a><p>Join a Nostr-powered treasure hunt. Hide treasures, find them, and meet explorers worldwide.</p></li>
+        <li><a href="https://www.letsmiti.app/" target="_blank" rel="noopener noreferrer"><img class="directory-icon" src="https://www.letsmiti.app/favicon-32x32.png" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer">Let's Miti</a><p>Try the third-party experimental Miti app from the traveler web app list.</p></li>
       </ul>
     </section>
     <section id="browser-extensions-section" aria-labelledby="browser-extensions-heading">

@@ -159,6 +159,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 - An All / Profiles / Events / Locations switch changes the marker layer in place, retaining the viewport and selected circle. Profiles include geolocated profiles and imported host offers with a profile subject. Events include map notes and calendar entries. Locations show current SpaceAPI-reported hackerspaces from the public Trustroots and Nomadwiki relays, matching the Hackers circle. They appear under the hackers circle filter. All is selected initially and combines the three layers.
 
 - Show geolocated events from the Trustroots and Nomadwiki open relays and, after NIP-42 authentication, the restricted Trustroots relay. Combine copies and allow filtering by a Trustroots circle, initially showing all circles and untagged events.
+- Each marker popup and chat message offers an inspect icon that opens the underlying signed event as JSON within the homepage.
 - Members can sign kind 30397 map notes with NIP-07, using a single geohash `g` location tag and an optional trustroots-circle label. Default each new note to the restricted relay. Explicit public publication sends one signed event to both open relays and reports each acknowledgement. Rejection must preserve the draft and never switch its audience.
 
 #### Scenario: Community chat
@@ -166,7 +167,8 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 - List conversations beside the message pane on desktop and above it on mobile. Open Volunteers automatically when chat comes into view with a signer available, and load a selected room immediately.
 
 - Show Volunteers, Hackers, Hitchhikers and Radio using the same kind-1 topics and restricted relay as their Trustroots pages.
-- Show each author’s full npub and their NIP-05 address when it resolves to the signing key.
+- Place an icon-only send button beside the message field on desktop and mobile. Give both controls accessible names and omit the visible field label.
+- For website chat messages signed by the published `_@trustroots.org` service key, link the member named in that event’s `trustroots_username` tag. Ignore this attribution tag on other signers’ events. For member-signed posts, show available Trustroots username metadata or a shortened npub with the full key available.
 - Use the signer’s NIP-42-authenticated connection to nip42.trustroots.org for topic reads and writes. On authentication failure, keep the conversation closed. Link to the corresponding Trustroots page.
 
 #### Scenario: In-app WebView visit

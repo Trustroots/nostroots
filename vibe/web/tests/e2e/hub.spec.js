@@ -218,7 +218,7 @@ test.describe('Nostroots Web hub', () => {
     const card = page.locator('#trustroots-card');
     await expect(card).toHaveAttribute('href', 'https://www.trustroots.org/profile/edit/networks');
     await expect(page.locator('#trustroots-card-description')).toContainText('Manage your classic Trustroots profile, networks, and account settings.');
-    await page.getByRole('button', {name:'Connect Nostr signer'}).click();
+    await page.getByRole('region', { name: 'Connection status' }).getByRole('button').first().click();
     await page.keyboard.press('Escape');
     await expect(page.locator('#nostr-key-status')).toBeHidden();
     await expect(page.locator('#trustroots-identity-status .identity-link-label')).toHaveText('alice@trustroots.org');
@@ -249,7 +249,7 @@ test.describe('Nostroots Web hub', () => {
     const card = page.locator('#trustroots-card');
     await expect(card).toHaveAttribute('href', 'https://www.trustroots.org/profile/edit/networks');
     await expect(page.locator('#trustroots-card-description')).toContainText('Manage your classic Trustroots profile, networks, and account settings.');
-    await page.getByRole('button', {name:'Connect Nostr signer'}).click();
+    await page.getByRole('region', { name: 'Connection status' }).getByRole('button').first().click();
     await page.keyboard.press('Escape');
     await expect(page.locator('#nostr-key-status')).toContainText(/^npub1/);
     await expect(page.locator('#trustroots-identity-status')).toBeHidden();

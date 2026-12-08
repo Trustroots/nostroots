@@ -200,6 +200,7 @@ function renderPins() {
   }
   const view = document.querySelector('[name="map-view"]:checked').value;
   const plotted = new Set();
+  const squatbridgeVenues = new Map();
   let count = 0;
   const records = [...latest.values()].sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
   const usernames = new Map();
@@ -231,7 +232,8 @@ function renderPins() {
     if (!pins) continue;
     const popup = document.createElement('div');
     const calendar = isSquatbridgeCalendar(event);
-    if (calendar || (tag(event, 'd') || '').startsWith('squatbridge:radar:')) {
+    const squatbridge = calendar || (tag(event, 'd') || '').startsWith('squatbridge:radar:');
+    if (squatbridge) {
       const source = document.createElement('strong');
       source.textContent = 'Squatbridge';
       popup.append(source, document.createElement('br'));
@@ -259,18 +261,36 @@ function renderPins() {
       popup.append(document.createElement('br'), 'SpaceAPI-reported hackerspace');
     } else if (calendar) {
       popup.append(tag(event, 'title') || 'Calendar event');
+      const start = tag(event, 'start');
+      if (event.kind === 31922 && start) popup.append(document.createElement('br'), start);
+      if (event.kind === 31923 && start) {
+        const date = new Date(Number(start) * 1000);
+        if (Number.isFinite(date.getTime())) popup.append(document.createElement('br'), date.toLocaleString());
+      }
       const venue = tag(event, 'location');
       if (venue) popup.append(document.createElement('br'), venue);
     } else popup.append(event.content || tag(event, 'title') || 'Map event');
     if (circles.length) popup.append(document.createElement('br'), circles.join(' · '));
     popup.append(inspectButton(event));
+    let markerContent = popup;
+    if (squatbridge) {
+      const key = coordinates.join(',');
+      const existing = squatbridgeVenues.get(key);
+      if (existing) {
+        existing.append(document.createElement('hr'), popup);
+        continue;
+      }
+      markerContent = document.createElement('div');
+      markerContent.append(popup);
+      squatbridgeVenues.set(key, markerContent);
+    }
     window.L.circleMarker(coordinates, {
       radius: 6,
       color: '#005541',
       fillColor: '#12b591',
       fillOpacity: 0.85,
     })
-      .bindPopup(popup)
+      .bindPopup(markerContent, { maxHeight: 240 })
       .addTo(pins);
   }
   const noun = { all: 'item', hosting: 'hosting offer', meeting: 'meeting', events: 'event', locations: 'location' }[view];
@@ -309,12 +329,21 @@ async function readMap(url) {
   const streams = [{ '#L': ['open-location-code'] }, { kinds: [30397, 30398] }, { kinds: profileKinds }, {}];
   if (PUBLIC.includes(url)) {
     streams.push({ kinds: [33000], '#L': ['physical-location'], limit: 1000 });
-    streams.push({ kinds: calendarKinds, authors: [squatbridgePublisher], limit: 3000 });
+    const calendar = { kinds: calendarKinds, authors: [squatbridgePublisher], limit: 3000 };
+    streams.push(calendar);
+    // Bulk imports share created_at, and relays cap results even when a larger limit is requested.
+    const today = Math.floor(now() / 86400);
+    for (let offset = 0; offset < 35; offset += 7) {
+      const days = Array.from({ length: 7 }, (_, day) => String(today + offset + day));
+      streams.push({ ...calendar, kinds: [31923], '#D': days });
+    }
   }
-  const pages = await Promise.all(streams.map(filter => relay.query([{ limit: 150, ...filter }])));
+  const pages = await Promise.allSettled(streams.map(filter => relay.query([{ limit: 150, ...filter }])));
   if (identity && identity !== member && identity.key !== member?.key) return;
-  remember(url, pages.flat());
+  for (const page of pages) if (page.status === 'fulfilled') remember(url, page.value);
   renderPins();
+  const failure = pages.find(page => page.status === 'rejected');
+  if (failure) throw failure.reason;
 }
 
 let reading = false;
@@ -336,7 +365,7 @@ async function loadMap() {
 }
 
 if (window.L) {
-  map = window.L.map('event-map', { scrollWheelZoom: false }).setView([20, 0], 2);
+  map = window.L.map('event-map', { scrollWheelZoom: true }).setView([20, 0], 2);
   map.attributionControl?.setPrefix(false);
   window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,

@@ -63,21 +63,19 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
     finalizeEvent({ kind: 0, content: '{"name":"River","trustrootsUsername":"river-travels","nip05":"_@trustroots.org"}', created_at: timestamp, tags: [['g', 'u33dc1']] }, secret),
     mapEvent(secret, 'Hackers meetup', timestamp, 'hackers'),
     mapEvent(secret, 'Punks gathering', timestamp + 1, 'punks'),
-    mapEvent(
-      secret,
-      'Squatbridge kitchen',
-      timestamp + 2,
-      'squatters',
-      'squatbridge:radar:test-event',
-    ),
+    finalizeEvent({
+      kind: 30397, content: 'Squatbridge kitchen', created_at: timestamp + 2,
+      tags: [['d', 'squatbridge:radar:test-event'], ['g', 'u173zmbpp'], ['l', 'squatters', 'trustroots-circle']],
+    }, secret),
     mapEvent(secret, 'Open map note', timestamp + 3, ''),
   ];
 
   await page.addInitScript(() => {
     window.__mapMarkers = [];
     window.L = {
-      map: () => ({
+      map: (_id, options) => ({
         setView() {
+          window.__wheelZoom = options.scrollWheelZoom;
           return this;
         },
         on() {},
@@ -117,6 +115,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   await page.addInitScript({ content: readFileSync(nostrBundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
   await page.route('**/lib/nostr.bundle.js', route => route.abort());
   const calendar = JSON.parse(readFileSync(new URL('../fixtures/squatbridge-calendar.json', import.meta.url), 'utf8'));
+  await page.clock.setFixedTime(new Date(Number(calendar.tags.find(([name]) => name === 'start')[1]) * 1000));
   const calendarRequests = new Set();
   const connectedRelays = new Set();
   await page.routeWebSocket(/^wss:/, (ws) => {
@@ -126,7 +125,9 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       if (verb !== 'REQ') return;
       if (filter.authors?.includes(calendar.pubkey) && [31922, 31923].every(kind => filter.kinds?.includes(kind))) {
         calendarRequests.add(ws.url().replace(/\/$/, ''));
-        if (new URL(ws.url()).origin === 'wss://relay.nomadwiki.org') ws.send(JSON.stringify(['EVENT', data, calendar]));
+      }
+      if (filter.authors?.includes(calendar.pubkey) && filter['#D']?.includes(calendar.tags.find(([name]) => name === 'D')[1]) && new URL(ws.url()).origin === 'wss://relay.nomadwiki.org') {
+        ws.send(JSON.stringify(['EVENT', data, calendar]));
       }
       const response = filter.kinds?.includes(33000) && filter['#L']?.includes('physical-location') ? places : events;
       for (const event of response) ws.send(JSON.stringify(['EVENT', data, event]));
@@ -144,13 +145,16 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
     expect.arrayContaining([
       'Hackers meetuphackers',
       'Punks gatheringpunks',
-      'SquatbridgeSquatbridge kitchensquatters',
+      expect.stringContaining('SquatbridgeSquatbridge kitchensquatters'),
       'Open map note',
       'river-travels',
       'Example WorkshopExample StreetSpaceAPI-reported hackerspacehackers',
     ]),
   );
-  expect(await markerTexts()).toHaveLength(11); // The shared signed event arrived from both relays.
+  expect(await markerTexts()).toHaveLength(10);
+  const venue = (await markerTexts()).find(text => text.includes('Squatbridge kitchen'));
+  expect(venue).toContain('ABC Community  Bike Repair');
+  expect(await page.evaluate(() => window.__wheelZoom)).toBe(true);
 
   expect([...calendarRequests].sort()).toEqual([...relays].sort());
   await page.getByRole('radio', { name: 'Events' }).check();
@@ -192,5 +196,5 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   await page.locator('#map-filter').selectOption('');
   await expect(page.locator('#map-status')).toHaveText('6 mapped events.');
   expect(await markerTexts()).toContain('We can host a bike repair event this weekend.');
-  expect(await markerTexts()).toHaveLength(6);
+  expect(await markerTexts()).toHaveLength(5);
 });

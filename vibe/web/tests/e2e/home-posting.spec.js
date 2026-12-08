@@ -21,8 +21,9 @@ test('signs map notes for the selected audience and authenticates chat directly 
   const chatReads = [];
   const messages = new Map();
   const serviceSecret = generateSecretKey();
+  let serviceKeyAvailable = false;
   await page.route('https://www.trustroots.org/.well-known/nostr.json?name=_', route =>
-    route.fulfill({ json: { names: { _: getPublicKey(serviceSecret) } } }));
+    serviceKeyAvailable ? route.fulfill({ json: { names: { _: getPublicKey(serviceSecret) } } }) : route.abort());
 
   await page.addInitScript({ content: readFileSync(bundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
   await page.route('**/lib/nostr.bundle.js', route => route.abort());
@@ -102,6 +103,8 @@ test('signs map notes for the selected audience and authenticates chat directly 
   await page.getByLabel('Message', { exact: true }).fill('Hello circle');
   await page.getByRole('button', { name: 'Post message' }).click();
   await expect(page.locator('#chat-log')).toContainText('Hello circle');
+  await expect(page.locator('#chat-log').getByRole('img', { name: 'Signer unknown' })).toHaveAttribute('title', 'Signer unknown');
+  serviceKeyAvailable = true;
   await page.getByRole('button', { name: 'Inspect Nostr event' }).click();
   const inspector = page.getByRole('dialog', { name: 'Nostr event' });
   expect(JSON.parse(await inspector.locator('pre').innerText())).toEqual(published.at(-1).event);
@@ -140,7 +143,9 @@ test('signs map notes for the selected audience and authenticates chat directly 
   await expect(roomLink.getByRole('img')).toBeVisible();
   for (const username of ['alice', 'bob']) {
     const message = page.locator('#chat-log li').filter({ hasText: 'From ' + username });
+    await expect(message.getByRole('img', { name: 'Signed by Trustroots' })).toHaveAttribute('title', 'Signed by Trustroots');
     await expect(message.getByRole('link', { name: username })).toHaveAttribute('href', 'https://trustroots.org/profile/' + username);
   }
+  await expect(page.locator('#chat-log li').filter({ hasText: 'From impersonator' }).getByRole('img', { name: 'Signed with personal key' })).toHaveAttribute('title', 'Signed with personal key');
   await expect(page.locator('#chat-log li').filter({ hasText: 'From impersonator' }).locator('.chat-author-key')).toHaveText(/^npub1/);
 });

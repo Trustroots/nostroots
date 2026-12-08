@@ -457,6 +457,25 @@ function chatServiceKey() {
   return serviceKeyRequest;
 }
 
+function chatSignerIcon(pubkey, serviceKey) {
+  if (!serviceKey) {
+    const unknown = document.createElement('span');
+    unknown.textContent = '?';
+    unknown.title = 'Signer unknown';
+    unknown.setAttribute('role', 'img');
+    unknown.setAttribute('aria-label', unknown.title);
+    return unknown;
+  }
+  const icon = document.createElement('img');
+  const serviceSigned = pubkey === serviceKey;
+  icon.src = serviceSigned ? 'background-assets/logo-trustroots-icon.svg' : 'chat-personal-key.svg';
+  icon.alt = serviceSigned ? 'Signed by Trustroots' : 'Signed with personal key';
+  icon.title = icon.alt;
+  icon.width = 16;
+  icon.height = 16;
+  return icon;
+}
+
 function renderChatAuthor(label, username, pubkey) {
   label.replaceChildren();
   if (username) {
@@ -531,7 +550,7 @@ async function readChat() {
         ),
     );
     messages.sort((a, b) => a.created_at - b.created_at || a.id.localeCompare(b.id));
-    const serviceKey = messages.some(e => tag(e, 'trustroots_username')) ? await chatServiceKey() : '';
+    const serviceKey = messages.length ? await chatServiceKey() : '';
     if (generation !== chatGeneration) return;
     const authorLabels = new Map();
     const nodes = messages.map((e) => {
@@ -553,7 +572,7 @@ async function readChat() {
       time.className = 'chat-time';
       time.dateTime = new Date(e.created_at * 1000).toISOString();
       time.textContent = formatChatTime(e.created_at);
-      by.append(author, time, inspectButton(e));
+      by.append(author, chatSignerIcon(e.pubkey, serviceKey), time, inspectButton(e));
       li.append(by, e.content);
       return li;
     });

@@ -423,3 +423,16 @@ The homepage MUST offer NIP-46 signing for map notes, conversations and relay au
 - **THEN** the homepage MUST contact the signer on the supplied relays and request the member's public key.
 - **WHEN** the member disconnects or reloads
 - **THEN** the homepage MUST discard the page's client signing session.
+
+### Requirement: Homepage map, chat and directory
+
+The homepage MUST open directly on its map, conversations and app directory.
+The map MUST refresh recent events automatically and show a compact linked OpenStreetMap credit.
+Community app entries SHOULD have decorative icons alongside their names.
+
+#### Scenario: A traveler opens a member profile
+
+- **WHEN** a map profile or chat author has a Trustroots username in the event or associated profile
+- **THEN** the homepage MUST link that username to `https://trustroots.org/profile/{username}`.
+- **WHEN** a chat author has no known Trustroots username
+- **THEN** the message MUST show a compact author label and timestamp.

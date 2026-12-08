@@ -25,7 +25,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   const secret = generateSecretKey();
   const timestamp = Math.floor(Date.now() / 1000);
   const events = [
-    finalizeEvent({ kind: 0, content: '{"name":"River"}', created_at: timestamp, tags: [['g', 'u33dc1']] }, secret),
+    finalizeEvent({ kind: 0, content: '{"name":"River","trustrootsUsername":"river-travels","nip05":"_@trustroots.org"}', created_at: timestamp, tags: [['g', 'u33dc1']] }, secret),
     mapEvent(secret, 'Hackers meetup', timestamp, 'hackers'),
     mapEvent(secret, 'Punks gathering', timestamp + 1, 'punks'),
     mapEvent(
@@ -109,7 +109,9 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
 
   await page.getByRole('radio', { name: 'Profiles' }).check();
   await expect(page.locator('#map-status')).toHaveText('1 mapped profile.');
-  expect(await markerTexts()).toEqual(['River']);
+  expect(await markerTexts()).toEqual(['river-travels']);
+  expect(await page.evaluate(() => window.__mapMarkers[0].popup.querySelector('a').href))
+    .toBe('https://trustroots.org/profile/river-travels');
   await page.getByRole('radio', { name: 'Events' }).check();
   await page.locator('#map-filter').selectOption('squatters');
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');

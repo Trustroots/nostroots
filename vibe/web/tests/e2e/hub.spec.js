@@ -117,7 +117,7 @@ test.describe('Nostroots Web hub', () => {
       expect(chat.x + chat.width).toBeLessThanOrEqual(map.x);
       expect(map.x + map.width).toBeLessThanOrEqual(apps.x);
     }
-    for (const name of ['Map', 'Chat', 'Wikis', 'Third-party apps']) {
+    for (const name of ['Community apps', 'Wikis', 'Third-party apps']) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     }
     await expect(page.locator('.hub-nav').getByRole('link', {name:'Mobile app'})).toHaveAttribute('href', 'https://team.trustroots.org/apps/');
@@ -187,7 +187,6 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#download-section')).toBeHidden();
     await expect(page.locator('html')).toHaveClass(/is-in-nostroots-browser/);
     await expect(page.locator('.hub-nav').getByRole('link', { name: 'Mobile app' })).toBeHidden();
-    await expect(page.locator('.hub-header .lead')).toBeHidden();
     await expect(page.locator('#web-experiences-heading')).toBeHidden();
     await expect(page.locator('#web-experiences-section .section-lead')).toBeHidden();
     await expect(page.locator('#trustroots-card')).toBeHidden();
@@ -229,7 +228,6 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#trustroots-identity-status .identity-link-label')).toBeVisible({ visible: !isMobile });
     await expect(page.locator('#trustroots-identity-status .identity-link-icon')).toBeVisible({ visible: isMobile });
     await expect(page.locator('#browser-extensions-section')).toBeHidden();
-    await expect(page.locator('.hub-header .lead')).toBeVisible();
     await expect(page.locator('#web-experiences-heading')).toBeVisible();
     await page.locator('#trustroots-identity-status').click();
     const modal = page.getByRole('dialog', { name: 'Nostr connection' });

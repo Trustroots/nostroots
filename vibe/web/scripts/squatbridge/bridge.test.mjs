@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import { npubEncode, nsecEncode } from 'nostr-tools/nip19';
-import { mapListing, radarPages, venueResolver } from './radar.mjs';
+import { mapListing, pilotPages, radarPages, venueResolver } from './radar.mjs';
+import { scan } from './scan.mjs';
 import { deliver, prepare, RELAYS, signer } from './publish.mjs';
 
 const date = { time_start: '2027-01-15T23:30:00Z', time_end: '2027-01-16T00:00:00Z' };
@@ -147,17 +148,22 @@ test('keeps the Radar occurrence UUID when a materialized weekly meeting moves',
   assert.equal(map({ ...listing, date_time: [{ ...weekly, time_start: '2027-01-15T23:40:00Z' }] })[0].d, id);
 });
 
-test('one-event pilot rejects missing or unmapped occurrences and sends only the selected listing and profile', () => {
-  const [first, second] = [listing, { ...listing, uuid: 'second' }].flatMap((row) => map(row, [venue]));
-  const scan = { entries: new Map([first, second].map((entry) => [entry.d, entry])), withdrawals: new Set() };
-  const args = { scan, state: { pubkey, events: {} }, pubkey, sign, now: 10 };
-  assert.throws(() => prepare({ ...args, pilot: 'missing' }));
-  const pending = prepare({ ...args, pilot: second.d });
-  assert.deepEqual(
-    pending.map(({ event }) => event.kind),
-    [0, 31923],
-  );
-  assert.deepEqual(values(pending[1].event, 'd'), [second.d]);
+test('regional pilot pages through Berlin and NL, deduplicates overlaps and includes ongoing unmapped events', async () => {
+  const regions = [];
+  const now = 100;
+  const read = async url => {
+    const params = url.searchParams;
+    const country = params.get('facets[country][]');
+    const city = params.get('facets[city][]');
+    const offset = Number(params.get('offset'));
+    regions.push([country, city, offset]);
+    const uuid = offset ? country : 'shared';
+    return { count: 2, result: { [uuid]: { ...listing, uuid, date_time: [{value: '50', value2: '120'}] } } };
+  };
+  const result = await scan({pages: pilotPages(read, 1), now, report: () => {}});
+  assert.deepEqual(regions, [['DE','Berlin',0], ['DE','Berlin',1], ['NL',null,0], ['NL',null,1]]);
+  const pending = prepare({scan: result, state: {pubkey, events:{}}, pubkey, sign, now, pilot: true});
+  assert.deepEqual(pending.map(({event}) => values(event, 'd')), [[], ['radar:shared'], ['radar:DE'], ['radar:NL']]);
 });
 
 test('retries a future occurrence on its original address after an unambiguous date edit', async () => {

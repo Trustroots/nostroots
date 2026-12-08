@@ -7,11 +7,8 @@ on:
       mode:
         type: choice
         description: Operation
-        options: [dry-run, pilot, sync]
+        options: [dry-run, pilot-preview, pilot, sync]
         default: dry-run
-      occurrence:
-        description: Exact occurrence identifier from the dry run (pilot only)
-        type: string
 
 permissions:
   contents: read
@@ -22,7 +19,7 @@ concurrency:
 
 jobs:
   preview:
-    if: inputs.mode == 'dry-run'
+    if: inputs.mode == 'dry-run' || inputs.mode == 'pilot-preview'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,13 +32,15 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Check importer
         run: node --test vibe/web/scripts/squatbridge/bridge.test.mjs
-      - name: Read worldwide feed
-        run: node vibe/web/scripts/squatbridge/run.mjs dry-run
+      - name: Preview the selected feed
+        env:
+          MODE: ${{ inputs.mode }}
+        run: node vibe/web/scripts/squatbridge/run.mjs "$MODE"
 
   publish:
     if: >-
       github.ref_name == github.event.repository.default_branch && github.ref_protected &&
-      inputs.mode != 'dry-run' && (inputs.mode == 'pilot' || vars.SQUATBRIDGE_SYNC_ENABLED == 'true')
+      inputs.mode != 'dry-run' && inputs.mode != 'pilot-preview' && (inputs.mode == 'pilot' || vars.SQUATBRIDGE_SYNC_ENABLED == 'true')
     runs-on: ubuntu-latest
     environment: squatbridge
     permissions:
@@ -74,7 +73,6 @@ jobs:
       - name: Sign and publish to the two project relays
         env:
           MODE: ${{ inputs.mode || 'sync' }}
-          SQUATBRIDGE_PILOT: ${{ inputs.occurrence }}
           SQUATBRIDGE_NSEC: ${{ secrets.SQUATBRIDGE_NSEC }}
           SQUATBRIDGE_NPUB: ${{ vars.SQUATBRIDGE_NPUB }}
           SQUATBRIDGE_STATE_DIR: ${{ runner.temp }}/squatbridge-state

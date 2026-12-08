@@ -104,3 +104,10 @@ The automated bridge MUST sign public Radar occurrences as NIP-52 calendar event
 - **THEN** the next run MUST retry the pending relay using the same event ID
 - **AND** an explicit Radar withdrawal MUST request deletion of previously published addresses
 - **AND** absence from a search page MUST NOT by itself withdraw an event.
+
+#### Scenario: Regional Squatbridge pilot
+
+- **WHEN** an operator selects the pilot preview or pilot publish mode
+- **THEN** the bridge MUST page through Berlin in Germany and the whole Netherlands, and deduplicate their ongoing and upcoming occurrences
+- **AND** listings without coordinates MUST remain eligible
+- **AND** worldwide scheduled publishing MUST remain separately opt-in.

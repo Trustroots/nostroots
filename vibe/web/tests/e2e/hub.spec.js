@@ -190,9 +190,8 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#web-experiences-heading')).toBeHidden();
     await expect(page.locator('#web-experiences-section .section-lead')).toBeHidden();
     await expect(page.locator('#trustroots-card')).toBeHidden();
-    await expect(page.locator('#nostroots-web-card')).toBeHidden();
     await expect(page.getByRole('link', { name: /Food Circle/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Squatbridge/ })).toBeVisible();
+    await expect(page.locator('.directory a').filter({ hasText: /Nostroots Web sketch|Squatbridge|Radiostr/ })).toHaveCount(0);
 
     await context.close();
   });

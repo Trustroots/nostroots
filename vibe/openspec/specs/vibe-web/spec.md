@@ -104,10 +104,8 @@ interactive sketch.
 
 #### Scenario: Open the browser sketch
 
-- **GIVEN** the root hub marks the Nostroots Web sketch as deprecated and unmaintained
-- **WHEN** a user chooses it
-- **THEN** the hub MUST open `/web/`
-- **AND** Map MUST remain the primary/default view within the sketch.
+- **WHEN** a user opens `/web/` directly
+- **THEN** Map MUST remain the primary/default view within the sketch.
 - **AND** the app shell MUST visibly state the sketch's status.
 
 #### Scenario: Open key setup
@@ -124,11 +122,11 @@ interactive sketch.
 - **AND** it MUST preserve existing query parameters
 - **AND** it MUST provide a no-JavaScript redirect or link fallback.
 
-#### Scenario: One hub product entry
+#### Scenario: Community app listings
 
 - **GIVEN** a user views the root hub
 - **WHEN** the web directory renders
-- **THEN** it MUST include one link to the retained Nostroots Web sketch.
+- **THEN** it MUST omit the Nostroots Web sketch, Squatbridge and Radiostr from the Community apps list.
 
 ### Requirement: Hub visibility by client context
 
@@ -176,8 +174,8 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 - **GIVEN** a user opens the hub inside a Nostroots app WebView that identifies
   itself as in-app
 - **WHEN** the page renders
-- **THEN** the hub MUST still show Squatbridge and other default web experiences;
-  Trustroots.org and Nostroots Web links MUST be hidden, and experimental apps and external
+- **THEN** the hub MUST still show the listed community apps;
+  the Trustroots.org link MUST be hidden, and experimental apps and external
   third-party links MUST be visible
 - **AND** it MUST hide the hub Mobile app link, background-page download cards that share
   `#download-section`, the hub lead copy, the Web experiences heading and
@@ -189,7 +187,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 - **AND** it MUST recheck for an injected Nostroots Browser bridge during
   startup, because some WebViews make that bridge available after page scripts
   begin running
-- **AND** it MUST NOT hide Squatbridge or other default web experiences
+- **AND** it MUST NOT hide the listed community apps
   solely because the client is in-app
 
 #### Scenario: Native iOS header logo

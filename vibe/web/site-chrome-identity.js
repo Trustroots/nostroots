@@ -48,8 +48,6 @@ function hideAppDownloadPrompts() {
 
   var trustrootsCard = document.getElementById('trustroots-card');
   if (trustrootsCard) trustrootsCard.hidden = true;
-  var nostrootsWebCard = document.getElementById('nostroots-web-card');
-  if (nostrootsWebCard) nostrootsWebCard.hidden = true;
 
   document.querySelectorAll(
     '.hub-nav a[data-umami-event-target="android-app"], .hub-nav a[data-umami-event-target="ios-app"]'

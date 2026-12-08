@@ -211,3 +211,20 @@ Aggregate counts per plus code, used to show activity. Addressable and short-liv
 - Kind constants and `ACCEPTED_KINDS`: [`nr-common/constants.ts`](../nr-common/constants.ts)
 - Schemas and validators: [`nr-common/src/`](../nr-common/src/), dispatched by [`nr-common/src/isValidEvent.ts`](../nr-common/src/isValidEvent.ts)
 - Validation and reposting: [`nr-server/src/validation/`](../nr-server/src/validation/)
+
+### Homepage map and circle chat
+
+The homepage publishes the existing kind 30397 map-note format. An optional
+`["l", "<slug>", "trustroots-circle"]` label, paired with
+`["L", "trustroots-circle"]`, associates the note with the same circle used by
+Squatbridge. Circle selection filters the map. Audience selection determines
+publication: the default sends only to the authenticated Trustroots relay.
+Choosing Public sends the same signed event to the Trustroots and Nomadwiki
+open relays. Reading all three sources does not copy events between them.
+
+Trustroots circle pages use kind 1 with a topic tag. The homepage reuses
+`trustroots-circle-hackers`, `trustroots-circle-hitchhikers`, `radiostr`,
+and `trustroots-volunteering` on the authenticated relay so posts reach the
+original conversation. Before reading or posting, check the signed-in
+account's room access with Trustroots. NIP-07 signs as the member and NIP-42
+authenticates the relay connection.

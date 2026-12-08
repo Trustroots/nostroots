@@ -6,7 +6,7 @@ Static web workspace for Nostroots browser experiences.
 
 **Live version:** [https://nos.trustroots.org/](https://nos.trustroots.org/)
 
-The root page is a small hub. It links to classic Trustroots network settings, Nostroots Web, mobile app downloads, and background information by default, with experimental apps behind a toggle.
+The root page includes a circle-filtered community map and the Trustroots circle and volunteer chats. A NIP-07 signer can publish map notes to the members relay or explicitly to the two public relays. Chat uses the room membership check on www.trustroots.org and signs posts for the authenticated relay. The directory groups web experiences, wikis, third-party apps and desktop extensions. The Mobile app link opens team.trustroots.org/apps/.
 
 ## Experiences
 
@@ -17,16 +17,16 @@ The root page is a small hub. It links to classic Trustroots network settings, N
 - [`/web/`](web/) — Nostroots Web is deprecated and kept online as an unmaintained, interactive sketch of the map, chat, and profiles.
 - [`/nostrail/`](nostrail/) — experimental foreground-only encrypted approximate-location sharing for Nostroots Browser.
 - [`/nostroots-map/`](nostroots-map/) — compatibility route that preserves query parameters and redirects old links to `/web/#map`.
-- [`/examples/squatbridge/`](examples/squatbridge/) — experimental bridge from [radar.squat.net](https://radar.squat.net) events to Nostr; hidden on the hub until you enable experimental apps.
+- [`/examples/squatbridge/`](examples/squatbridge/) — experimental bridge from [radar.squat.net](https://radar.squat.net) events to Nostr.
 - [`/examples/radiostr/`](examples/radiostr/) — experimental social internet radio with Nostr chat and listening-now discovery, hidden on the hub until you enable experimental apps.
-- [`https://wiki.trustroots.org/`](https://wiki.trustroots.org/) — external Trustroots Wiki site, hidden on the hub until you enable experimental apps.
-- [`https://nomadwiki.org/`](https://nomadwiki.org/) — external Nomadwiki site, hidden on the hub until you enable experimental apps.
-- [`https://trashwiki.org/`](https://trashwiki.org/) — external Trashwiki site, hidden on the hub until you enable experimental apps.
+- [`https://wiki.trustroots.org/`](https://wiki.trustroots.org/) — external Trustroots Wiki site.
+- [`https://nomadwiki.org/`](https://nomadwiki.org/) — external Nomadwiki site.
+- [`https://trashwiki.org/`](https://trashwiki.org/) — external Trashwiki site.
 - [`https://hitchwiki.org/`](https://hitchwiki.org/) — external Hitchwiki site, hidden on the hub until you enable experimental apps.
 - [`https://maps.hitchwiki.org/`](https://maps.hitchwiki.org/) — external Hitchwiki Maps app, hidden on the hub until you enable experimental apps.
 - [`https://hitchhiking.org/chat/#test`](https://hitchhiking.org/chat/#test) — external Hitchhiking Chat community, hidden on the hub until you enable experimental apps.
 - [`https://www.letsmiti.app/`](https://www.letsmiti.app/) — external Let's Miti app, hidden on the hub until you enable experimental apps.
-- [`https://treasures.to/`](https://treasures.to/) — external Treasures web app, hidden on the hub until you enable experimental apps.
+- [`https://treasures.to/`](https://treasures.to/) — external Treasures web app.
 - [`/examples/`](examples/) — optional demos and fork patterns.
 
 Legacy root hash/query links still land in the current app. For example, `/#stats` redirects to `/web/#stats`, and `/?welcome=1` redirects to `/web/?welcome=1`. The previous `/v0/` app path redirects to `/web/` for old shared links.

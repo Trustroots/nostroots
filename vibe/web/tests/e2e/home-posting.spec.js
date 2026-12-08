@@ -1,0 +1,108 @@
+import { test, expect } from './fixtures.js';
+import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools';
+import { createRequire } from 'node:module';
+import { resolve, dirname } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const bundle = resolve(dirname(require.resolve('nostr-tools')), '../nostr.bundle.js');
+const members = 'wss://nip42.trustroots.org';
+const open = ['wss://relay.trustroots.org', 'wss://relay.nomadwiki.org'];
+
+test('signs map notes for the selected audience and gates chat by Trustroots room', async ({
+  page,
+}) => {
+  const secret = generateSecretKey();
+  const pubkey = getPublicKey(secret);
+  const published = [];
+  let authCount = 0;
+  let allowMemberWrite = false;
+  let access = 403;
+  const messages = new Map();
+
+  await page.addInitScript({ path: bundle });
+  await page.route('**/lib/nostr.bundle.js', route => route.abort());
+  await page.route('https://unpkg.com/**', (route) => route.abort());
+  await page.route('https://www.trustroots.org/api/tribes/chat/*/access', (route) =>
+    route.fulfill({
+      status: access,
+      headers: {
+        'Access-Control-Allow-Origin': 'http://localhost:8080',
+        'Access-Control-Allow-Credentials': 'true',
+      },
+    }),
+  );
+  await page.exposeFunction('testSign', (template) => finalizeEvent(template, secret));
+  await page.addInitScript((key) => {
+    window.nostr = {
+      getPublicKey: async () => key,
+      signEvent: (template) => window.testSign(template),
+    };
+  }, pubkey);
+  await page.routeWebSocket(/^wss:/, (ws) => {
+    const url = ws.url().replace(/\/$/, '');
+    if (url === members) ws.send(JSON.stringify(['AUTH', 'test-challenge']));
+    ws.onMessage((raw) => {
+      const [verb, data, ...filters] = JSON.parse(raw);
+      const send = (frame) => ws.send(JSON.stringify(frame));
+      if (verb === 'AUTH') {
+        authCount++;
+        send(['OK', data.id, true, '']);
+      } else if (verb === 'REQ') {
+        if (filters[0]?.kinds?.includes(1)) {
+          for (const event of messages.values()) send(['EVENT', data, event]);
+        }
+        send(['EOSE', data]);
+      } else if (verb === 'EVENT') {
+        published.push({ url, event: data });
+        const ok = url === members ? allowMemberWrite : url === open[0];
+        if (ok) messages.set(data.id, data);
+        send(['OK', data.id, ok, ok ? '' : 'restricted: posting denied']);
+      }
+    });
+  });
+  await page.goto('/');
+  expect(authCount).toBe(0);
+  await page.getByText('Add map note', { exact: true }).click();
+  const note = page.locator('#note-form');
+  await note.getByLabel('Location').fill('9F4MFXX6+XX');
+  await note.getByLabel('Note', { exact: true }).fill('Community meal');
+  await note.getByLabel('Trustroots circle').selectOption('punks');
+  await note.getByRole('button').click();
+  await expect(page.locator('#note-status')).toContainText('posting denied');
+  expect(published.map((item) => item.url)).toEqual([members]);
+  await expect(note.getByLabel('Note', { exact: true })).toHaveValue('Community meal');
+  expect(published[0].event.tags).toContainEqual(['l', 'punks', 'trustroots-circle']);
+  await note.getByLabel('Audience').selectOption('public');
+  await note.getByRole('button').click();
+  await expect(page.locator('#note-status')).toContainText('relay.trustroots.org accepted');
+  await expect(page.locator('#note-status')).toContainText('relay.nomadwiki.org — restricted');
+  expect(
+    published
+      .slice(1)
+      .map((item) => item.url)
+      .sort(),
+  ).toEqual([...open].sort());
+  expect(published[1].event.id).toBe(published[2].event.id);
+  await expect(note.getByLabel('Audience')).toHaveValue('members');
+
+  await page.getByRole('button', { name: 'Open conversation' }).click();
+  await expect(page.locator('#chat-status')).toContainText('has not granted access');
+  await expect(page.locator('#chat-form')).toBeHidden();
+  access = 204;
+  allowMemberWrite = true;
+  await page.locator('#chat-room').selectOption('hackers');
+  await page.getByRole('button', { name: 'Open conversation' }).click();
+  await page.getByLabel('Message', { exact: true }).fill('Hello circle');
+  await page.getByRole('button', { name: 'Post message' }).click();
+  await expect(page.locator('#chat-log')).toContainText('Hello circle');
+  expect(published.at(-1)).toMatchObject({
+    url: members,
+    event: { kind: 1, tags: [['t', 'trustroots-circle-hackers']] },
+  });
+  await page.locator('#chat-room').selectOption('volunteering');
+  await expect(page.locator('#chat-log')).toBeEmpty();
+  await expect(page.locator('#room-page')).toHaveAttribute(
+    'href',
+    'https://www.trustroots.org/volunteers',
+  );
+});

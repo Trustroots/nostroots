@@ -22,6 +22,26 @@ const noteForm = $('note-form');
 const chatForm = $('chat-form');
 const seen = new Map();
 let pendingNote, pendingChat;
+const inspector = $('event-inspector');
+const eventJson = inspector.querySelector('pre');
+function closeInspector() {
+  inspector.close();
+  eventJson.textContent = '';
+}
+inspector.querySelector('button').onclick = closeInspector;
+inspector.addEventListener('close', () => {
+  if (!inspector.open) eventJson.textContent = '';
+});
+
+function inspectButton(event) {
+  const button = $('inspect-event-control').content.firstElementChild.cloneNode(true);
+  button.onclick = () => {
+    eventJson.textContent = JSON.stringify(event, null, 2);
+    inspector.showModal();
+  };
+  return button;
+}
+
 let member,
   memberMap = false,
   chatGeneration = 0,
@@ -31,6 +51,7 @@ let member,
   pickedPin;
 
 function clearMemberState() {
+  closeInspector();
   member = undefined;
   pendingNote = undefined;
   memberMap = false;
@@ -84,6 +105,11 @@ function addCircle(value) {
 for (const slug of [...(window.SQUATBRIDGE_CIRCLES?.slugs || [])].sort()) addCircle(slug);
 
 const profileKinds = [0, 10390, 30390];
+function normalizedUsername(candidate) {
+  const name = typeof candidate === 'string' && candidate.trim().toLowerCase();
+  return name && /^[a-z0-9_.-]+$/.test(name) && !['_', '.', '..'].includes(name) ? name : '';
+}
+
 function trustrootsUsername(event) {
   const candidates = [...labels(event, 'org.trustroots:username'), tag(event, 'trustroots')];
   if (profileKinds.includes(event.kind)) {
@@ -95,8 +121,8 @@ function trustrootsUsername(event) {
     } catch { /* Tag-only profiles have no metadata. */ }
   }
   for (const candidate of candidates) {
-    const name = typeof candidate === 'string' && candidate.trim().toLowerCase();
-    if (name && /^[a-z0-9_.-]+$/.test(name) && !['_', '.', '..'].includes(name)) return name;
+    const name = normalizedUsername(candidate);
+    if (name) return name;
   }
   return '';
 }
@@ -193,6 +219,7 @@ function renderPins() {
       popup.append(document.createElement('br'), 'SpaceAPI-reported hackerspace');
     } else popup.append(event.content || tag(event, 'title') || 'Map event');
     if (circles.length) popup.append(document.createElement('br'), circles.join(' · '));
+    popup.append(inspectButton(event));
     window.L.circleMarker(coordinates, {
       radius: 6,
       color: '#005541',
@@ -378,6 +405,21 @@ $('chat-rooms').onclick = event => {
 };
 
 const chatProfiles = new Map();
+let serviceKeyRequest;
+function chatServiceKey() {
+  serviceKeyRequest ??= fetch('https://www.trustroots.org/.well-known/nostr.json?name=_', {
+    credentials: 'omit', signal: AbortSignal.timeout(4000),
+  }).then(async response => {
+    if (!response.ok) throw new Error('Service key lookup failed.');
+    const key = (await response.json()).names?._;
+    if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Invalid service key.');
+    return key;
+  }).catch(() => {
+    serviceKeyRequest = undefined;
+    return '';
+  });
+  return serviceKeyRequest;
+}
 
 function renderChatAuthor(label, username, pubkey) {
   label.replaceChildren();
@@ -453,6 +495,8 @@ async function readChat() {
         ),
     );
     messages.sort((a, b) => a.created_at - b.created_at || a.id.localeCompare(b.id));
+    const serviceKey = messages.some(e => tag(e, 'trustroots_username')) ? await chatServiceKey() : '';
+    if (generation !== chatGeneration) return;
     const authorLabels = new Map();
     const nodes = messages.map((e) => {
       const li = document.createElement('li');
@@ -460,9 +504,12 @@ async function readChat() {
       const by = document.createElement('small');
       by.className = 'chat-meta';
       const author = document.createElement('span');
-      const username = trustrootsUsername(e) || chatProfiles.get(e.pubkey);
+      const serviceSigned = e.pubkey === serviceKey;
+      const username = serviceSigned
+        ? normalizedUsername(tag(e, 'trustroots_username'))
+        : trustrootsUsername(e) || chatProfiles.get(e.pubkey);
       renderChatAuthor(author, username, e.pubkey);
-      if (!username) {
+      if (!username && !serviceSigned) {
         if (!authorLabels.has(e.pubkey)) authorLabels.set(e.pubkey, []);
         authorLabels.get(e.pubkey).push(author);
       }
@@ -470,7 +517,7 @@ async function readChat() {
       time.className = 'chat-time';
       time.dateTime = new Date(e.created_at * 1000).toISOString();
       time.textContent = formatChatTime(e.created_at);
-      by.append(author, time);
+      by.append(author, time, inspectButton(e));
       li.append(by, e.content);
       return li;
     });

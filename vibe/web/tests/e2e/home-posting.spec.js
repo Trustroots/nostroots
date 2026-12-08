@@ -20,6 +20,9 @@ test('signs map notes for the selected audience and authenticates chat directly 
   let acceptAuth = false;
   const chatReads = [];
   const messages = new Map();
+  const serviceSecret = generateSecretKey();
+  await page.route('https://www.trustroots.org/.well-known/nostr.json?name=_', route =>
+    route.fulfill({ json: { names: { _: getPublicKey(serviceSecret) } } }));
 
   await page.addInitScript({ content: readFileSync(bundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
   await page.route('**/lib/nostr.bundle.js', route => route.abort());
@@ -99,6 +102,11 @@ test('signs map notes for the selected audience and authenticates chat directly 
   await page.getByLabel('Message', { exact: true }).fill('Hello circle');
   await page.getByRole('button', { name: 'Post message' }).click();
   await expect(page.locator('#chat-log')).toContainText('Hello circle');
+  await page.getByRole('button', { name: 'Inspect Nostr event' }).click();
+  const inspector = page.getByRole('dialog', { name: 'Nostr event' });
+  expect(JSON.parse(await inspector.locator('pre').innerText())).toEqual(published.at(-1).event);
+  await page.keyboard.press('Escape');
+  await expect(inspector).toBeHidden();
   await expect(page.locator('#chat-log .chat-author')).toHaveAttribute(
     'href', 'https://trustroots.org/profile/member',
   );
@@ -119,4 +127,17 @@ test('signs map notes for the selected audience and authenticates chat directly 
     'href',
     'https://www.trustroots.org/volunteers',
   );
+  for (const [key, username] of [[serviceSecret, 'alice'], [serviceSecret, 'bob'], [generateSecretKey(), 'impersonator']]) {
+    const event = finalizeEvent({
+      kind: 1, created_at: 1, content: 'From ' + username,
+      tags: [['t', 'radiostr'], ['trustroots_username', username]],
+    }, key);
+    messages.set(event.id, event);
+  }
+  await page.getByRole('button', { name: 'Radio', exact: true }).click();
+  for (const username of ['alice', 'bob']) {
+    const message = page.locator('#chat-log li').filter({ hasText: 'From ' + username });
+    await expect(message.getByRole('link', { name: username })).toHaveAttribute('href', 'https://trustroots.org/profile/' + username);
+  }
+  await expect(page.locator('#chat-log li').filter({ hasText: 'From impersonator' }).locator('.chat-author-key')).toHaveText(/^npub1/);
 });

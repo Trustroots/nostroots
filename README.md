@@ -45,10 +45,12 @@ There are several parts to this code.
 - `nr-app` - An expo app
 - `nr-server` - A deno application that is hosted by Trustroots
 - `nr-push` - A Go application that handles push notifications for the app, code currently at https://github.com/trustroots/notification-daemon
-- `vibe/web` - The Nostroots web app
-- `vibe/browser` - Nostroots Browser, with a native iOS app and desktop browser extension
+- `vibe/web` - Nostroots Web (deprecated).
+- `vibe/browser` - Nostroots Browser for iOS and the desktop extension (both deprecated).
 - `vibe/nip42relay` - The Vibe NIP-42 relay/import stack
-- `vibe/push-notification-daemon` - The isolated Vibe APNs notification daemon
+- `vibe/push-notification-daemon` - Vibe APNs daemon for Nostroots Browser (deprecated).
+
+Feature development for the deprecated components has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
 
 Please refer to the READMEs in the respective subfolders for working on them. The Nostr events we use are documented in [docs/Events.md](docs/Events.md). Before proposing changes, read [CONTRIBUTING.md](CONTRIBUTING.md) and [PHILOSOPHY.md](PHILOSOPHY.md).
 

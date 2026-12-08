@@ -1,5 +1,7 @@
 # Nostroots iOS
 
+**Deprecated.** Feature development for the Nostroots Browser iOS app has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+
 Native SwiftUI + `WKWebView` app for Nostroots iOS.
 
 ```bash

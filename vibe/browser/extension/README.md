@@ -1,5 +1,7 @@
 # Nostroots Extension
 
+**Deprecated.** Feature development for the Nostroots desktop extension has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+
 MV3 NIP-07 signer for Nostroots and compatible Nostr web apps. Chrome, Brave, Edge, and Firefox desktop builds are generated from the same source.
 
 This package is intentionally standalone and is not part of the root pnpm workspace.

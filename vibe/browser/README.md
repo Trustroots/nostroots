@@ -1,5 +1,7 @@
 # Nostroots Browser
 
+**Deprecated.** Feature development for Nostroots Browser (iOS app and desktop extension) has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+
 Nostroots Browser has two app tracks:
 
 - `ios/` is the primary native SwiftUI + WKWebView iOS app. Simulator: [`ios/scripts/run-simulator.sh`](ios/scripts/run-simulator.sh).

@@ -2,6 +2,8 @@
 
 ## Purpose
 
+The Vibe APNs daemon for Nostroots Browser is deprecated. Feature development has ended. New member-facing work belongs in [Trustroots](https://github.com/Trustroots/trustroots).
+
 Define current behavior for the Vibe-only APNs push notification daemon,
 including encrypted subscriptions, plus-code matching, RabbitMQ intake, and
 APNs delivery.

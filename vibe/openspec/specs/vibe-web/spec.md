@@ -168,7 +168,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 - Show Volunteers, Hackers, Hitchhikers and Radio using the same kind-1 topics and restricted relay as their Trustroots pages.
 - Place an icon-only send button beside the message field on desktop and mobile. Give both controls accessible names and omit the visible field label.
 - For website chat messages signed by the published `_@trustroots.org` service key, link the member named in that event’s `trustroots_username` tag. Ignore this attribution tag on other signers’ events. For member-signed posts, show available Trustroots username metadata or a shortened npub with the full key available.
-- Use the signer’s NIP-42-authenticated connection to nip42.trustroots.org for topic reads and writes. On authentication failure, keep the conversation closed. Link to the corresponding Trustroots page.
+- Use the signer’s NIP-42-authenticated connection to nip42.trustroots.org for topic reads and writes. On authentication failure, keep the conversation closed. Link the Trustroots tree logo beside the room name to the corresponding Trustroots page.
 
 #### Scenario: In-app WebView visit
 

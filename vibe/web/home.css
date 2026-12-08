@@ -107,9 +107,9 @@ body {
   padding: .75rem clamp(.65rem, 1.4vw, 1rem);
   background: #f5f8f6;
 }
-.conversation > header { grid-area: header; display: grid; justify-items: start; gap: .15rem; padding-bottom: .65rem; border-bottom: 1px solid var(--line); }
+.conversation > header { grid-area: header; display: flex; align-items: center; gap: .5rem; padding-bottom: .65rem; border-bottom: 1px solid var(--line); }
 .conversation header h3 { margin: 0; font-size: 1.05rem; font-weight: 650; }
-.conversation header a { color: var(--muted); font-size: .8rem; }
+#room-page { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; }
 #chat-status { grid-area: messages; align-self: start; margin: .4rem 0; color: var(--muted); font-size: .875rem; line-height: 1.4; }
 #chat-status:empty { display: none; }
 #chat-form[hidden] { display: grid !important; visibility: hidden; }

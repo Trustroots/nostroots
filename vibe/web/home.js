@@ -1,3 +1,4 @@
+import { hackerLocation } from './home-hackerspaces.js';
 import { decodePlusCodeArea } from './food/plus-code.js';
 import { containsNsec, decodeGeohash, encodeGeohash } from './food/food-event.js';
 import { connection, currentProvider, disconnectMembers, MEMBERS, PUBLIC, signer } from './home-relay.js';
@@ -21,7 +22,6 @@ const noteForm = $('note-form');
 const chatForm = $('chat-form');
 const seen = new Map();
 let pendingNote, pendingChat;
-const cursors = new Map();
 let member,
   memberMap = false,
   chatGeneration = 0,
@@ -37,7 +37,6 @@ function clearMemberState() {
   $('member-map').hidden = false;
   disconnectMembers();
   seen.delete(MEMBERS);
-  cursors.delete(MEMBERS);
   resetChat();
   renderPins();
 }
@@ -85,6 +84,30 @@ function addCircle(value) {
 for (const slug of [...(window.SQUATBRIDGE_CIRCLES?.slugs || [])].sort()) addCircle(slug);
 
 const profileKinds = [0, 10390, 30390];
+function trustrootsUsername(event) {
+  const candidates = [...labels(event, 'org.trustroots:username'), tag(event, 'trustroots')];
+  if (profileKinds.includes(event.kind)) {
+    try {
+      const metadata = JSON.parse(event.content);
+      candidates.push(metadata?.trustrootsUsername);
+      if (event.kind === 30390) candidates.push(metadata?.username);
+      candidates.push(/^([^@]+)@(?:www\.)?trustroots\.org$/i.exec(metadata?.nip05)?.[1]);
+    } catch { /* Tag-only profiles have no metadata. */ }
+  }
+  for (const candidate of candidates) {
+    const name = typeof candidate === 'string' && candidate.trim().toLowerCase();
+    if (name && /^[a-z0-9_.-]+$/.test(name) && !['_', '.', '..'].includes(name)) return name;
+  }
+  return '';
+}
+
+function profileLink(username) {
+  const link = document.createElement('a');
+  link.href = 'https://trustroots.org/profile/' + encodeURIComponent(username);
+  link.textContent = username;
+  return link;
+}
+
 function mapProfileKey(event) {
   if (event.kind === 30390) return tag(event, 'p') || tag(event, 'd');
   if (profileKinds.includes(event.kind)) return event.pubkey;
@@ -112,19 +135,32 @@ function renderPins() {
     )
       latest.set(address, event);
   }
-  const profilesView = document.querySelector('[name="map-view"]:checked').value === 'profiles';
+  const view = document.querySelector('[name="map-view"]:checked').value;
   const plotted = new Set();
   let count = 0;
   const records = [...latest.values()].sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
+  const usernames = new Map();
+  if (view === 'profiles' || view === 'all') {
+    for (const event of records) {
+      const key = mapProfileKey(event);
+      if (!key || usernames.has(key) || expired(event)) continue;
+      const username = trustrootsUsername(event);
+      if (username) usernames.set(key, username);
+    }
+  }
   for (const event of records) {
     const profileKey = mapProfileKey(event);
-    if (Boolean(profileKey) !== profilesView) continue;
+    const location = event.kind === 33000 ? hackerLocation(event) : undefined;
+    if (event.kind === 33000 && !location) continue;
+    const category = location ? 'locations' : profileKey ? 'profiles' : 'events';
+    if (view !== 'all' && view !== category) continue;
     if (expired(event)) continue;
     if (event.kind === 30398 && all.has(tag(event, 'e'))) continue;
     const circles = labels(event, namespace);
+    if (location && !circles.includes('hackers')) circles.push('hackers');
     circles.forEach(addCircle);
     if ($('map-filter').value && !circles.includes($('map-filter').value)) continue;
-    const coordinates = position(event);
+    const coordinates = location?.coordinates || position(event);
     if (!coordinates || (profileKey && plotted.has(profileKey))) continue;
     if (profileKey) plotted.add(profileKey);
     count++;
@@ -136,17 +172,25 @@ function renderPins() {
       popup.append(source, document.createElement('br'));
     }
     if (profileKey) {
-      let name = tag(event, 'trustroots') || labels(event, 'org.trustroots:username')[0];
-      if (!name && profileKinds.includes(event.kind)) {
-        try {
-          const metadata = JSON.parse(event.content);
-          name = metadata.display_name || metadata.name;
-        } catch { /* A profile can have tags only. */ }
+      const username = trustrootsUsername(event) || usernames.get(profileKey);
+      if (username) popup.append(profileLink(username));
+      else {
+        let name;
+        if (profileKinds.includes(event.kind)) {
+          try {
+            const metadata = JSON.parse(event.content);
+            name = metadata?.display_name || metadata?.name;
+          } catch { /* A profile can have tags only. */ }
+        }
+        popup.append(typeof name === 'string' && name || 'Traveler');
       }
-      const link = document.createElement('a');
-      link.textContent = typeof name === 'string' && name || 'View profile';
-      link.href = 'web/#profile/' + encodeURIComponent(name && !/^[0-9a-f]{64}$/.test(profileKey) ? name + '@trustroots.org' : profileKey);
-      popup.append(link);
+    } else if (location) {
+      const title = document.createElement('strong');
+      title.textContent = location.name;
+      popup.append(title);
+      const address = tag(event, 'address');
+      if (address) popup.append(document.createElement('br'), address);
+      popup.append(document.createElement('br'), 'SpaceAPI-reported hackerspace');
     } else popup.append(event.content || tag(event, 'title') || 'Map event');
     if (circles.length) popup.append(document.createElement('br'), circles.join(' · '));
     window.L.circleMarker(coordinates, {
@@ -158,7 +202,7 @@ function renderPins() {
       .bindPopup(popup)
       .addTo(pins);
   }
-  const noun = profilesView ? 'profile' : 'event';
+  const noun = { all: 'item', profiles: 'profile', events: 'event', locations: 'location' }[view];
   $('map-status').textContent = map
     ? count + ' mapped ' + noun + (count === 1 ? '.' : 's.')
     : 'Could not load the map. You can enter a geohash to post.';
@@ -167,7 +211,10 @@ function renderPins() {
 function remember(url, events) {
   if (!seen.has(url)) seen.set(url, new Map());
   for (const event of events) {
-    if (profileKinds.includes(event.kind) || position(event)) seen.get(url).set(event.id, event);
+    // Keep replacement place records even when their coordinates have been withdrawn.
+    if (event.kind === 33000 && !PUBLIC.includes(url)) continue;
+    if (event.kind === 33000 || profileKinds.includes(event.kind) || position(event))
+      seen.get(url).set(event.id, event);
   }
 }
 
@@ -177,46 +224,32 @@ async function connectMembers(identity) {
   if (!memberMap) {
     memberMap = true;
     $('member-map').hidden = true;
-    void readMap(MEMBERS, false).catch((error) => {
+    void readMap(MEMBERS).catch((error) => {
       $('map-status').textContent = 'Could not load members’ notes. ' + error.message;
     });
   }
   return relay;
 }
 
-async function readMap(url, older) {
+async function readMap(url) {
   const identity = url === MEMBERS ? member : undefined;
   const relay = await connection(url, identity);
-  // A general stream also finds geohash-only events of other kinds. Paginate
-  // independently so busy chat relays cannot crowd out labelled map events.
+  // Query each stream separately so busy relays cannot crowd out labelled map events.
   const streams = [{ '#L': ['open-location-code'] }, { kinds: [30397, 30398] }, { kinds: profileKinds }, {}];
-  const offsets = cursors.get(url) || [];
-  const pages = await Promise.all(
-    streams.map(async (filter, i) => {
-      if (older && offsets[i] === null) return [];
-      const query = { ...filter, limit: 150 };
-      if (older && offsets[i] !== undefined) query.until = offsets[i];
-      const events = await relay.query([query]);
-      if (older || offsets[i] === undefined) {
-        offsets[i] = !events.length ? null : Math.min(...events.map((e) => e.created_at)) - 1;
-      }
-      return events;
-    }),
-  );
+  if (PUBLIC.includes(url)) streams.push({ kinds: [33000], '#L': ['physical-location'], limit: 1000 });
+  const pages = await Promise.all(streams.map(filter => relay.query([{ limit: 150, ...filter }])));
   if (identity && identity !== member && identity.key !== member?.key) return;
-  cursors.set(url, offsets);
   remember(url, pages.flat());
   renderPins();
 }
 
 let reading = false;
-async function loadMap(older = false) {
+async function loadMap() {
   if (reading) return;
   reading = true;
-  $('older-events').disabled = true;
   try {
     const urls = memberMap ? [...PUBLIC, MEMBERS] : PUBLIC;
-    const results = await Promise.allSettled(urls.map((url) => readMap(url, older)));
+    const results = await Promise.allSettled(urls.map((url) => readMap(url)));
     renderPins();
     const failures = results.flatMap((result, i) =>
       result.status === 'rejected' ? [new URL(urls[i]).hostname] : [],
@@ -225,16 +258,16 @@ async function loadMap(older = false) {
       $('map-status').append(' Could not load events from ' + failures.join(', ') + '.');
   } finally {
     reading = false;
-    $('older-events').disabled = false;
   }
 }
 
 if (window.L) {
   map = window.L.map('event-map', { scrollWheelZoom: false }).setView([20, 0], 2);
+  map.attributionControl?.setPrefix(false);
   window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution:
-      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
   pins = window.L.layerGroup().addTo(map);
   map.on('click', ({ latlng }) => {
@@ -246,7 +279,6 @@ if (window.L) {
 }
 document.querySelector('.map-views').onchange = renderPins;
 $('map-filter').onchange = renderPins;
-$('older-events').onclick = () => loadMap(true);
 $('member-map').onclick = async () => {
   try {
     const identity = await getIdentity();
@@ -347,32 +379,61 @@ $('chat-rooms').onclick = event => {
 
 const chatProfiles = new Map();
 
-async function displayChatAddresses(relay, authorLabels, generation) {
+function renderChatAuthor(label, username, pubkey) {
+  label.replaceChildren();
+  if (username) {
+    const link = profileLink(username);
+    link.className = 'chat-author';
+    label.append(link);
+  } else {
+    label.className = 'chat-author-key';
+    label.textContent = compactChatKey(pubkey);
+    label.title = window.NostrTools.nip19.npubEncode(pubkey);
+    return;
+  }
+  label.className = '';
+  label.removeAttribute('title');
+}
+
+function compactChatKey(pubkey) {
+  const npub = window.NostrTools.nip19.npubEncode(pubkey);
+  return `${npub.slice(0, 12)}…${npub.slice(-6)}`;
+}
+
+function formatChatTime(timestamp) {
+  const date = new Date(timestamp * 1000);
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+async function displayChatUsernames(relay, authorLabels, generation) {
   const authors = [...authorLabels.keys()].filter(key => !chatProfiles.has(key));
   if (!authors.length) return;
-  const profiles = await relay.query([{ kinds: [0], authors }]);
+  const profiles = await relay.query([
+    { kinds: [0, 10390], authors },
+    { kinds: [30390], '#p': authors },
+  ]);
   if (generation !== chatGeneration) return;
-  profiles.sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
-  const latest = new Map();
-  for (const profile of profiles) {
-    if (!latest.has(profile.pubkey)) latest.set(profile.pubkey, profile);
+  // The homepage may already have the author's profile from a public map relay.
+  for (const events of seen.values()) {
+    for (const event of events.values()) {
+      if (profileKinds.includes(event.kind) && authorLabels.has(mapProfileKey(event))) profiles.push(event);
+    }
   }
-  await Promise.all(authors.map(async key => {
-    let address = '';
-    try {
-      const claimed = JSON.parse(latest.get(key)?.content || '{}')?.nip05;
-      if (typeof claimed === 'string' && await window.NostrTools.nip05.isValid(key, claimed))
-        address = claimed;
-    } catch { /* Missing or invalid profiles leave the npub visible. */ }
-    if (generation !== chatGeneration) return;
-    chatProfiles.set(key, address);
-    if (address) for (const label of authorLabels.get(key)) label.textContent = address + ' · ';
-  }));
+  profiles.sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id));
+  for (const profile of profiles) {
+    const key = mapProfileKey(profile);
+    if (!authorLabels.has(key) || chatProfiles.has(key) || expired(profile)) continue;
+    const username = trustrootsUsername(profile);
+    if (!username) continue;
+    chatProfiles.set(key, username);
+    for (const label of authorLabels.get(key)) renderChatAuthor(label, username, key);
+  }
 }
 
 async function readChat() {
   const room = selectedRoom;
-  if (!window.nostr?.signEvent) return;
+  if (!currentProvider()?.signEvent) return;
   if (!activeRoom) $('chat-status').textContent = 'Loading messages…';
   const generation = ++chatGeneration;
   try {
@@ -397,13 +458,19 @@ async function readChat() {
       const li = document.createElement('li');
       if (e.pubkey === identity.key) li.className = 'own';
       const by = document.createElement('small');
-      const address = document.createElement('span');
-      const cached = chatProfiles.get(e.pubkey);
-      if (cached) address.textContent = cached + ' · ';
-      if (!authorLabels.has(e.pubkey)) authorLabels.set(e.pubkey, []);
-      authorLabels.get(e.pubkey).push(address);
-      by.append(address, window.NostrTools.nip19.npubEncode(e.pubkey), ' · ',
-        new Date(e.created_at * 1000).toLocaleString());
+      by.className = 'chat-meta';
+      const author = document.createElement('span');
+      const username = trustrootsUsername(e) || chatProfiles.get(e.pubkey);
+      renderChatAuthor(author, username, e.pubkey);
+      if (!username) {
+        if (!authorLabels.has(e.pubkey)) authorLabels.set(e.pubkey, []);
+        authorLabels.get(e.pubkey).push(author);
+      }
+      const time = document.createElement('time');
+      time.className = 'chat-time';
+      time.dateTime = new Date(e.created_at * 1000).toISOString();
+      time.textContent = formatChatTime(e.created_at);
+      by.append(author, time);
       li.append(by, e.content);
       return li;
     });
@@ -411,7 +478,7 @@ async function readChat() {
     const followLatest = !activeRoom || log.scrollHeight - log.clientHeight - log.scrollTop < 32;
     log.replaceChildren(...nodes);
     if (followLatest) log.scrollTop = log.scrollHeight;
-    void displayChatAddresses(relay, authorLabels, generation).catch(() => {});
+    void displayChatUsernames(relay, authorLabels, generation).catch(() => {});
     chatForm.hidden = false;
     activeRoom = room;
     $('chat-status').textContent = messages.length ? '' : 'No messages yet.';

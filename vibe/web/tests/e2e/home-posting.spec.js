@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { finalizeEvent, generateSecretKey, getPublicKey, nip19 } from 'nostr-tools';
+import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve, dirname } from 'node:path';
@@ -31,8 +31,6 @@ test('signs map notes for the selected audience and authenticates chat directly 
       signEvent: (template) => window.testSign(template),
     };
   }, pubkey);
-  await page.route('https://example.org/.well-known/nostr.json*', route =>
-    route.fulfill({ json: { names: { member: pubkey } } }));
   await page.routeWebSocket(/^wss:/, (ws) => {
     const url = ws.url().replace(/\/$/, '');
     if (url === members) ws.send(JSON.stringify(['AUTH', 'test-challenge']));
@@ -46,9 +44,9 @@ test('signs map notes for the selected audience and authenticates chat directly 
         expect(data.tags).toContainEqual(['challenge', 'test-challenge']);
         send(['OK', data.id, acceptAuth, acceptAuth ? '' : 'restricted: login denied']);
       } else if (verb === 'REQ') {
-        if (url === members && filters[0]?.kinds?.includes(0)) {
+        if (url === members && filters[0]?.kinds?.some(kind => [0, 10390, 30390].includes(kind))) {
           send(['EVENT', data, finalizeEvent({
-            kind: 0, tags: [], created_at: 1, content: JSON.stringify({ nip05: 'member@example.org' }),
+            kind: 10390, tags: [['l', 'member', 'org.trustroots:username']], created_at: 1, content: '{}',
           }, secret)]);
         }
         if (filters[0]?.kinds?.includes(1)) {
@@ -101,15 +99,21 @@ test('signs map notes for the selected audience and authenticates chat directly 
   await page.getByLabel('Message', { exact: true }).fill('Hello circle');
   await page.getByRole('button', { name: 'Post message' }).click();
   await expect(page.locator('#chat-log')).toContainText('Hello circle');
-  await expect(page.locator('#chat-log')).toContainText(nip19.npubEncode(pubkey));
-  await expect(page.locator('#chat-log')).toContainText('member@example.org');
+  await expect(page.locator('#chat-log .chat-author')).toHaveAttribute(
+    'href', 'https://trustroots.org/profile/member',
+  );
+  await expect(page.locator('#chat-log .chat-time')).toHaveText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
   expect(chatReads).toContain(members);
   expect(chatReads.every(url => url === members)).toBe(true);
   expect(published.at(-1)).toMatchObject({
     url: members,
     event: { kind: 1, tags: [['t', 'trustroots-circle-hackers']] },
   });
+  const composerTop = () => page.locator('#chat-form').evaluate(form => form.getBoundingClientRect().top + scrollY);
+  const populatedTop = await composerTop();
   await page.getByRole('button', { name: 'Volunteers', exact: true }).click();
+  await expect(page.locator('#chat-status')).toHaveText('No messages yet.');
+  expect(Math.abs(await composerTop() - populatedTop)).toBeLessThan(2);
   await expect(page.locator('#chat-log')).toBeEmpty();
   await expect(page.locator('#room-page')).toHaveAttribute(
     'href',

@@ -156,7 +156,7 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 
 #### Scenario: Community map
 
-- A Profiles / Events switch changes the marker layer in place, retaining the viewport and selected circle. Profiles include geolocated profiles and imported host offers with a profile subject. Events include map notes and calendar entries.
+- An All / Profiles / Events / Locations switch changes the marker layer in place, retaining the viewport and selected circle. Profiles include geolocated profiles and imported host offers with a profile subject. Events include map notes and calendar entries. Locations show current SpaceAPI-reported hackerspaces from the public Trustroots and Nomadwiki relays, matching the Hackers circle. They appear under the hackers circle filter. All is selected initially and combines the three layers.
 
 - Show geolocated events from the Trustroots and Nomadwiki open relays and, after NIP-42 authentication, the restricted Trustroots relay. Combine copies and allow filtering by a Trustroots circle, initially showing all circles and untagged events.
 - Members can sign kind 30397 map notes with NIP-07, using a single geohash `g` location tag and an optional trustroots-circle label. Default each new note to the restricted relay. Explicit public publication sends one signed event to both open relays and reports each acknowledgement. Rejection must preserve the draft and never switch its audience.
@@ -423,3 +423,16 @@ The homepage MUST offer NIP-46 signing for map notes, conversations and relay au
 - **THEN** the homepage MUST contact the signer on the supplied relays and request the member's public key.
 - **WHEN** the member disconnects or reloads
 - **THEN** the homepage MUST discard the page's client signing session.
+
+### Requirement: Homepage map, chat and directory
+
+The homepage MUST open directly on its map, conversations and app directory.
+The map MUST refresh recent events automatically and show a compact linked OpenStreetMap credit.
+Community app entries SHOULD have decorative icons alongside their names.
+
+#### Scenario: A traveler opens a member profile
+
+- **WHEN** a map profile or chat author has a Trustroots username in the event or associated profile
+- **THEN** the homepage MUST link that username to `https://trustroots.org/profile/{username}`.
+- **WHEN** a chat author has no known Trustroots username
+- **THEN** the message MUST show a compact author label and timestamp.

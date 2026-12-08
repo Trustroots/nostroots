@@ -24,8 +24,21 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
 }) => {
   const secret = generateSecretKey();
   const timestamp = Math.floor(Date.now() / 1000);
+  function place(id, name, extraTags = [], createdAt = timestamp, source = 'https://api.spaceapi.io/') {
+    return finalizeEvent({
+      kind: 33000, content: '', created_at: createdAt,
+      tags: [['d', id], ['L', 'physical-location'], ['meta', 'source', source], ['name', name], ...extraTags],
+    }, secret);
+  }
+  const places = [
+    place('workshop', 'Example Workshop', [['g', 'u'], ['g', 'u33dc1'], ['address', 'Example Street']]),
+    place('retired', 'Old Workshop', [['g', 'u33d']]),
+    place('retired', 'Old Workshop', [['status', 'inactive']], timestamp + 1),
+    place('closed', 'Closed Workshop', [['g', 'u33d'], ['meta:open', 'closed']]),
+    place('unrelated', 'Unrelated Workshop', [['g', 'u33d']], timestamp, 'https://spaceapi.io.example.org'),
+  ];
   const events = [
-    finalizeEvent({ kind: 0, content: '{"name":"River"}', created_at: timestamp, tags: [['g', 'u33dc1']] }, secret),
+    finalizeEvent({ kind: 0, content: '{"name":"River","trustrootsUsername":"river-travels","nip05":"_@trustroots.org"}', created_at: timestamp, tags: [['g', 'u33dc1']] }, secret),
     mapEvent(secret, 'Hackers meetup', timestamp, 'hackers'),
     mapEvent(secret, 'Punks gathering', timestamp + 1, 'punks'),
     mapEvent(
@@ -85,15 +98,17 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   await page.routeWebSocket(/^wss:/, (ws) => {
     connectedRelays.add(ws.url().replace(/\/$/, ''));
     ws.onMessage((raw) => {
-      const [verb, data] = JSON.parse(raw);
+      const [verb, data, filter] = JSON.parse(raw);
       if (verb !== 'REQ') return;
-      for (const event of events) ws.send(JSON.stringify(['EVENT', data, event]));
+      const response = filter.kinds?.includes(33000) && filter['#L']?.includes('physical-location') ? places : events;
+      for (const event of response) ws.send(JSON.stringify(['EVENT', data, event]));
       ws.send(JSON.stringify(['EOSE', data]));
     });
   });
 
   await page.goto('/');
-  await expect(page.locator('#map-status')).toHaveText('4 mapped events.');
+  await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
+  await expect(page.locator('#map-status')).toHaveText('6 mapped items.');
   expect([...connectedRelays].sort()).toEqual([...relays].sort());
   const markerTexts = () =>
     page.evaluate(() => window.__mapMarkers.map((marker) => marker.popup?.textContent || ''));
@@ -103,13 +118,28 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       'Punks gatheringpunks',
       'SquatbridgeSquatbridge kitchensquatters',
       'Open map note',
+      'river-travels',
+      'Example WorkshopExample StreetSpaceAPI-reported hackerspacehackers',
     ]),
   );
-  expect(await markerTexts()).toHaveLength(4); // The shared signed event arrived from both relays.
+  expect(await markerTexts()).toHaveLength(6); // The shared signed event arrived from both relays.
 
   await page.getByRole('radio', { name: 'Profiles' }).check();
   await expect(page.locator('#map-status')).toHaveText('1 mapped profile.');
-  expect(await markerTexts()).toEqual(['River']);
+  expect(await markerTexts()).toEqual(['river-travels']);
+  expect(await page.evaluate(() => window.__mapMarkers[0].popup.querySelector('a').href))
+    .toBe('https://trustroots.org/profile/river-travels');
+  await page.getByRole('radio', { name: 'Locations' }).check();
+  await expect(page.locator('#map-status')).toHaveText('1 mapped location.');
+  expect(await markerTexts()).toEqual(['Example WorkshopExample StreetSpaceAPI-reported hackerspacehackers']);
+  const [lat, lng] = await page.evaluate(() => window.__mapMarkers[0].coords);
+  expect(lat).toBeCloseTo(52.52, 1);
+  expect(lng).toBeCloseTo(13.40, 1);
+  await page.locator('#map-filter').selectOption('squatters');
+  await expect(page.locator('#map-status')).toHaveText('0 mapped locations.');
+  await page.locator('#map-filter').selectOption('hackers');
+  await page.getByRole('radio', { name: 'All', exact: true }).check();
+  await expect(page.locator('#map-status')).toHaveText('2 mapped items.');
   await page.getByRole('radio', { name: 'Events' }).check();
   await page.locator('#map-filter').selectOption('squatters');
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');

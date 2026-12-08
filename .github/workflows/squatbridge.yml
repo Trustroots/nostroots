@@ -76,6 +76,6 @@ jobs:
           MODE: ${{ inputs.mode || 'sync' }}
           SQUATBRIDGE_PILOT: ${{ inputs.occurrence }}
           SQUATBRIDGE_NSEC: ${{ secrets.SQUATBRIDGE_NSEC }}
-          SQUATBRIDGE_PUBKEY: ${{ vars.SQUATBRIDGE_PUBKEY }}
+          SQUATBRIDGE_NPUB: ${{ vars.SQUATBRIDGE_NPUB }}
           SQUATBRIDGE_STATE_DIR: ${{ runner.temp }}/squatbridge-state
         run: node vibe/web/scripts/squatbridge/run.mjs "$MODE"

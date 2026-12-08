@@ -1,0 +1,63 @@
+{
+  "content": "ABC Community bike repair event\n\nIs your bike making a weird noise? Do you just need a 15mm wrench to tighten the wheels? Or do you want to pimp your ride? ABC is hosting a community bike repair session at the Vrankrijk on the 1st and 3rd Tuesdays of the month from 13:00-18:00.\n\nThis event is hosted by the ABC, the Anarchist Bike Collective. We want to truly build bike sharing. With the growing repression on activist and demonstrators it is crucial we build community resources and practice non-violent provocation. Inspired by Provo's white bikes we have been fixing and distributing bikes with combination locks throughout Amsterdam. So if you want to fix your bike, or have ideas on how to source, maintain and utilise true bike sharing come by for a tea.\n\nAnarchist Bike Collective is looking for more ppl who know something about bikes to help guide folks during our events. We are a small non-hierarchical group of anarchists who are right now focused on our bike repair cafe but with more people and time we can bring back our bike-sharing! We are looking for ppl who can help others repair their bikes, and provide some guidance for those with less experience. If you know someone or are someone who would be interested, please come to our next ABC event on Tues Nov 4 from 13:00-18:00 at the Vrankrijk. Or email us at Abikecollective@protonmail.com",
+  "created_at": 1796737957,
+  "id": "502150df7f26bad375200d2206358091dd0fb364228b8b296bfae60e7b29a6a1",
+  "kind": 31923,
+  "pubkey": "2bc711adfff0117a1bc3c234c1681d5bdabcb9582b06a664b555c4912cfbcb36",
+  "sig": "e31d9a6d01d5a931962963029ec0ff6945dc6fcc76c70dbd13709993aeb847693da3f9ee3848e325e4d68aa6eb39736bbf7c71bc46de31d41ca5859dbc787757",
+  "tags": [
+    [
+      "d",
+      "radar:ac890608-d910-491c-8ece-0d71a43f9699"
+    ],
+    [
+      "title",
+      "ABC Community  Bike Repair"
+    ],
+    [
+      "r",
+      "https://radar.squat.net/en/event/amsterdam/vrankrijk/2026-12-15/abc-community-bike-repair"
+    ],
+    [
+      "location",
+      "Vrankrijk Spuistraat 216  Amsterdam Pays-Bas"
+    ],
+    [
+      "g",
+      "u173zmbpp"
+    ],
+    [
+      "location",
+      "52.3716913,4.8892221"
+    ],
+    [
+      "L",
+      "trustroots-circle"
+    ],
+    [
+      "l",
+      "cyclists",
+      "trustroots-circle"
+    ],
+    [
+      "t",
+      "cyclists"
+    ],
+    [
+      "start",
+      "1797336000"
+    ],
+    [
+      "end",
+      "1797354000"
+    ],
+    [
+      "start_tzid",
+      "Europe/Amsterdam"
+    ],
+    [
+      "D",
+      "20802"
+    ]
+  ]
+}

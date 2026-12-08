@@ -111,12 +111,18 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   await page.route('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', (route) => route.abort());
   await page.addInitScript({ content: readFileSync(nostrBundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
   await page.route('**/lib/nostr.bundle.js', route => route.abort());
+  const calendar = JSON.parse(readFileSync(new URL('../fixtures/squatbridge-calendar.json', import.meta.url), 'utf8'));
+  const calendarRequests = new Set();
   const connectedRelays = new Set();
   await page.routeWebSocket(/^wss:/, (ws) => {
     connectedRelays.add(ws.url().replace(/\/$/, ''));
     ws.onMessage((raw) => {
       const [verb, data, filter] = JSON.parse(raw);
       if (verb !== 'REQ') return;
+      if (filter.authors?.includes(calendar.pubkey) && [31922, 31923].every(kind => filter.kinds?.includes(kind))) {
+        calendarRequests.add(ws.url().replace(/\/$/, ''));
+        if (new URL(ws.url()).origin === 'wss://relay.nomadwiki.org') ws.send(JSON.stringify(['EVENT', data, calendar]));
+      }
       const response = filter.kinds?.includes(33000) && filter['#L']?.includes('physical-location') ? places : events;
       for (const event of response) ws.send(JSON.stringify(['EVENT', data, event]));
       ws.send(JSON.stringify(['EOSE', data]));
@@ -125,7 +131,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
 
   await page.goto('/');
   await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
-  await expect(page.locator('#map-status')).toHaveText('8 mapped items.');
+  await expect(page.locator('#map-status')).toHaveText('9 mapped items.');
   expect([...connectedRelays].sort()).toEqual([...relays].sort());
   const markerTexts = () =>
     page.evaluate(() => window.__mapMarkers.map((marker) => marker.popup?.textContent || ''));
@@ -139,7 +145,17 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       'Example WorkshopExample StreetSpaceAPI-reported hackerspacehackers',
     ]),
   );
-  expect(await markerTexts()).toHaveLength(8); // The shared signed event arrived from both relays.
+  expect(await markerTexts()).toHaveLength(9); // The shared signed event arrived from both relays.
+
+  expect([...calendarRequests].sort()).toEqual([...relays].sort());
+  await page.getByRole('radio', { name: 'Events' }).check();
+  await page.locator('#map-filter').selectOption('cyclists');
+  await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
+  expect((await markerTexts())[0]).toContain('SquatbridgeABC Community  Bike Repair');
+  const [pilotLat, pilotLng] = await page.evaluate(() => window.__mapMarkers[0].coords);
+  expect(pilotLat).toBeCloseTo(52.37169, 4);
+  expect(pilotLng).toBeCloseTo(4.88922, 4);
+  await page.locator('#map-filter').selectOption('');
 
   await page.getByRole('radio', { name: 'Profiles' }).check();
   await expect(page.locator('#map-status')).toHaveText('2 mapped profiles.');
@@ -166,7 +182,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
   expect(await markerTexts()).toEqual(['Hackers meetuphackers']);
   await page.locator('#map-filter').selectOption('');
-  await expect(page.locator('#map-status')).toHaveText('5 mapped events.');
+  await expect(page.locator('#map-status')).toHaveText('6 mapped events.');
   expect(await markerTexts()).toContain('We can host a bike repair event this weekend.');
-  expect(await markerTexts()).toHaveLength(5);
+  expect(await markerTexts()).toHaveLength(6);
 });

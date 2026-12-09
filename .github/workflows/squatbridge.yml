@@ -1,7 +1,7 @@
 name: Squatbridge
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 */2 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -70,10 +70,24 @@ jobs:
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Restore public Radar venue cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/squatbridge-venues.json
+          key: squatbridge-venues-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: squatbridge-venues-v1-
       - name: Sign and publish to the two project relays
+        id: publish
         env:
           MODE: ${{ inputs.mode || 'sync' }}
           SQUATBRIDGE_NSEC: ${{ secrets.SQUATBRIDGE_NSEC }}
           SQUATBRIDGE_NPUB: ${{ vars.SQUATBRIDGE_NPUB }}
           SQUATBRIDGE_STATE_DIR: ${{ runner.temp }}/squatbridge-state
+          SQUATBRIDGE_VENUE_CACHE: ${{ runner.temp }}/squatbridge-venues.json
         run: node vibe/web/scripts/squatbridge/run.mjs "$MODE"
+      - name: Save public Radar venue cache
+        if: ${{ !cancelled() && (steps.publish.outcome == 'success' || steps.publish.outcome == 'failure') }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/squatbridge-venues.json
+          key: squatbridge-venues-v1-${{ github.run_id }}-${{ github.run_attempt }}

@@ -15,6 +15,7 @@
 .hub form button { background: var(--accent-dark); color: white; align-self: start; }
 .hub summary { cursor: pointer; font-weight: 600; color: var(--accent-dark); }
 #add-note { margin-top: .75rem; }
+#note-form p { margin: 0; }
 #event-map { height: clamp(17rem, 42vh, 29rem); background: #e6efeb; isolation: isolate; }
 #map-dates:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-top: .75rem; }
 #map-dates label { display: grid; gap: .2rem; }
@@ -81,8 +82,14 @@
   border-radius: .75rem;
   background: #f5f8f6;
 }
-#chat-rooms { display: flex; flex-direction: column; padding: .45rem; margin: 0; min-width: 0; border: 0; border-right: 1px solid var(--line); gap: .2rem; }
-#chat-rooms button { text-align: left; border: 0; border-radius: .45rem; padding: .6rem .65rem; }
+#chat-rooms { padding: .5rem; margin: 0; min-width: 0; border: 0; border-right: 1px solid var(--line); }
+#chat-rooms label { display: grid; gap: .2rem; margin: 0 0 .45rem; color: var(--muted); font-size: .8rem; }
+#chat-rooms select { width: 100%; }
+#circle-list { max-height: clamp(16rem, 45vh, 30rem); overflow: auto; margin: .25rem 0 0; }
+#chat-rooms button { display: block; width: 100%; text-align: left; border: 0; border-radius: .45rem; padding: .5rem .55rem; overflow-wrap: anywhere; }
+#chat-rooms button + button { margin-top: .15rem; }
+#chat-rooms button:hover { background: #eaf3ef; }
+#chat-rooms button:focus-visible { outline-offset: -2px; }
 #chat-rooms button[aria-pressed=true] { background: #dff0e9; color: var(--accent-dark); font-weight: 650; }
 .conversation {
   display: grid;
@@ -102,7 +109,6 @@
 #chat-form textarea { min-width: 0; min-height: 2.75rem; max-height: 8rem; resize: vertical; border-radius: .55rem; background: white; }
 #chat-form button { display: grid; place-items: center; align-self: end; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: .55rem; }
 .map-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .75rem; }
-#map-filter { width: 8rem; max-width: 100%; }
 .map-views { width: fit-content; max-width: 100%; display: flex; flex-wrap: wrap; background: #eaf1ee; padding: 3px; border-radius: .55rem; }
 .map-views label { position: relative; cursor: pointer; }
 .map-views input { position: absolute; opacity: 0; }
@@ -118,8 +124,10 @@
 }
 @media (max-width: 42rem) {
   .messenger { grid-template-columns: minmax(0, 1fr); }
-  #chat-rooms { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  #chat-rooms button { flex: 0 0 auto; padding: .55rem .7rem; }
+  #chat-rooms { border-right: 0; border-bottom: 1px solid var(--line); }
+  #chat-rooms label { display: flex; align-items: center; gap: .5rem; }
+  #chat-rooms select { width: auto; }
+  #circle-list { max-height: 8rem; }
   .conversation { grid-template-rows: auto clamp(16rem, 42vh, 30rem) auto; }
 }
 .directory { list-style: none; padding: 0; }

@@ -65,6 +65,8 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
     finalizeEvent({ kind: 0, content: '{"name":"River","trustrootsUsername":"river-travels","nip05":"_@trustroots.org"}', created_at: timestamp, tags: [['g', 'u33dc1']] }, secret),
     mapEvent(secret, 'Hackers meetup', timestamp, 'hackers'),
     mapEvent(secret, 'Punks gathering', timestamp + 1, 'punks'),
+    mapEvent(secret, 'Scuba meetup', timestamp, 'scubadivers'),
+    mapEvent(secret, 'Scuba trip', timestamp, 'scuba-divers'),
     finalizeEvent({
       kind: 30397, content: 'Squatbridge kitchen', created_at: timestamp + 2,
       tags: [['d', 'squatbridge:radar:test-event'], ['g', 'u173zmbpp'], ['l', 'squatters', 'trustroots-circle']],
@@ -142,7 +144,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
 
   await page.goto('/');
   await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
-  await expect(page.locator('#map-status')).toHaveText('11 mapped items.');
+  await expect(page.locator('#map-status')).toHaveText('13 mapped items.');
   expect([...connectedRelays].sort()).toEqual([...relays].sort());
   const markerTexts = () =>
     page.evaluate(() => window.__mapMarkers.map((marker) => marker.popup?.textContent || ''));
@@ -156,7 +158,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       'Example WorkshopExample StreetSpaceAPI-reported hackerspacehackers',
     ]),
   );
-  expect(await markerTexts()).toHaveLength(10);
+  expect(await markerTexts()).toHaveLength(12);
   expect(await page.evaluate(() => Object.fromEntries([
     ['river-travels', 'hosting'],
     ['Coffee together?', 'meeting'],
@@ -170,15 +172,22 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   expect(venue).toContain('ABC Community  Bike Repair');
   expect(await page.evaluate(() => window.__wheelZoom)).toBe(true);
 
+  const scuba = page.getByRole('button', { name: 'scubadivers', exact: true });
+  await expect(page.getByRole('button', { name: 'scuba-divers', exact: true })).toHaveCount(0);
+  await scuba.click();
+  await expect(page.locator('#map-status')).toHaveText('2 mapped items.');
+  expect((await markerTexts()).sort()).toEqual(['Scuba meetupscubadivers', 'Scuba tripscubadivers']);
+  await page.getByRole('button', { name: 'All circles', exact: true }).click();
+
   expect([...calendarRequests].sort()).toEqual([...relays].sort());
   await page.getByRole('radio', { name: 'Events' }).check();
-  await page.locator('#map-filter').selectOption('cyclists');
+  await page.getByRole('button', { name: 'cyclists', exact: true }).click();
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
   expect((await markerTexts())[0]).toContain('SquatbridgeABC Community  Bike Repair');
   const [pilotLat, pilotLng] = await page.evaluate(() => window.__mapMarkers[0].coords);
   expect(pilotLat).toBeCloseTo(52.37169, 4);
   expect(pilotLng).toBeCloseTo(4.88922, 4);
-  await page.locator('#map-filter').selectOption('');
+  await page.getByRole('button', { name: 'All circles', exact: true }).click();
 
   await page.getByRole('radio', { name: 'Hosting' }).check();
   await expect(page.locator('#map-status')).toHaveText('3 mapped hosting offers.');
@@ -194,9 +203,9 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   const [lat, lng] = await page.evaluate(() => window.__mapMarkers[0].coords);
   expect(lat).toBeCloseTo(52.52, 1);
   expect(lng).toBeCloseTo(13.40, 1);
-  await page.locator('#map-filter').selectOption('squatters');
+  await page.getByRole('button', { name: 'squatters', exact: true }).click();
   await expect(page.locator('#map-status')).toHaveText('0 mapped locations.');
-  await page.locator('#map-filter').selectOption('hackers');
+  await page.getByRole('button', { name: 'Hackers', exact: true }).click();
   await page.getByRole('radio', { name: 'All', exact: true }).check();
   await expect(page.locator('#map-status')).toHaveText('2 mapped items.');
   await page.goto('/#/events');
@@ -225,7 +234,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   await expect(from).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
 
-  await page.locator('#map-filter').selectOption('squatters');
+  await page.getByRole('button', { name: 'squatters', exact: true }).click();
   await expect(page.locator('#map-status')).toHaveText('0 mapped events.');
   await expect(page.locator('#map-dates')).toBeHidden();
 });

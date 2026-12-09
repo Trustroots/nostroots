@@ -2,14 +2,15 @@ import { hackerLocation } from './home-hackerspaces.js';
 import { decodePlusCodeArea } from './food/plus-code.js';
 import { containsNsec, decodeGeohash, encodeGeohash } from './food/food-event.js';
 import { connection, currentProvider, disconnectMembers, MEMBERS, PUBLIC, signer } from './home-relay.js';
+import { canonicalTrustrootsCircleSlugKey, TRUSTROOTS_CIRCLE_SLUG_LIST } from './trustroots-circles.js';
 
 const $ = (id) => document.getElementById(id);
 const now = () => Math.floor(Date.now() / 1000);
 const rooms = new Map([
-  ['hackers', { circle: 'hackers', topic: 'trustroots-circle-hackers', url: 'https://www.trustroots.org/circles/hackers' }],
-  ['hitchhikers', { circle: 'hitch', topic: 'trustroots-circle-hitchhikers', url: 'https://www.trustroots.org/circles/hitchhikers' }],
-  ['radio', { circle: 'radio', topic: 'radiostr', url: 'https://www.trustroots.org/circles/radio' }],
-  ['volunteering', { circle: '', topic: 'trustroots-volunteering', url: 'https://www.trustroots.org/volunteers' }],
+  ['hackers', { name: 'Hackers', topic: 'trustroots-circle-hackers', url: 'https://www.trustroots.org/circles/hackers' }],
+  ['hitch', { name: 'Hitchhikers', topic: 'trustroots-circle-hitchhikers', url: 'https://www.trustroots.org/circles/hitchhikers' }],
+  ['radio', { name: 'Radio', topic: 'radiostr', url: 'https://www.trustroots.org/circles/radio' }],
+  ['volunteers', { name: 'Volunteers', topic: 'trustroots-volunteering', url: 'https://www.trustroots.org/volunteers' }],
 ]);
 const chatLifetimeSeconds = 28 * 24 * 60 * 60;
 const chatTopics = new Set(Array.from(rooms.values(), room => room.topic));
@@ -57,7 +58,9 @@ function inspectButton(event) {
 let member,
   memberMap = false,
   chatGeneration = 0,
-  activeRoom = '',
+  activityGeneration = 0,
+  activeRoom,
+  selectedCircle = '',
   map,
   pins,
   pickedPin;
@@ -70,6 +73,9 @@ function clearMemberState() {
   $('member-map').hidden = false;
   disconnectMembers();
   seen.delete(MEMBERS);
+  activityGeneration++;
+  latestChat.clear();
+  sortCircleList();
   resetChat();
   renderPins();
 }
@@ -109,12 +115,47 @@ function position(event) {
   return geo && [geo.latitude, geo.longitude];
 }
 
-function addCircle(value) {
-  if (!value || value.length > 80 || [...$('map-filter').options].some((o) => o.value === value))
-    return;
-  for (const id of ['map-filter', 'note-circle']) $(id).add(new Option(value, value));
+const knownCircles = new Set([...TRUSTROOTS_CIRCLE_SLUG_LIST, ...rooms.keys()]);
+const circleButtons = new Map();
+const latestChat = new Map();
+const circleList = $('circle-list');
+const circleOrder = $('circle-order');
+
+function mapCircleKey(label) {
+  const key = canonicalTrustrootsCircleSlugKey(label);
+  return knownCircles.has(key) ? key : label;
 }
-for (const slug of [...(window.SQUATBRIDGE_CIRCLES?.slugs || [])].sort()) addCircle(slug);
+
+function addCircle(value) {
+  if (!value || value.length > 80 || circleButtons.has(value)) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.value = value;
+  button.textContent = rooms.get(value)?.name || value;
+  button.setAttribute('aria-pressed', 'false');
+  circleButtons.set(value, button);
+}
+
+function sortCircleList() {
+  const recentFirst = circleOrder.value === 'recent';
+  const buttons = [...circleButtons.values()].sort((a, b) => {
+    const activityDifference = (latestChat.get(b.value) ?? -1) - (latestChat.get(a.value) ?? -1);
+    return (recentFirst && activityDifference) || a.textContent.localeCompare(b.textContent);
+  });
+  const focused = document.activeElement;
+  buttons.forEach((button, index) => {
+    const current = circleList.children[index] ?? null;
+    if (current !== button) circleList.insertBefore(button, current);
+  });
+  if (circleList.contains(focused) && document.activeElement !== focused)
+    focused.focus({ preventScroll: true });
+}
+for (const slug of knownCircles) addCircle(slug);
+sortCircleList();
+circleOrder.onchange = () => {
+  sortCircleList();
+  void refreshCircleActivity();
+};
 
 const squatbridgePublisher = '2bc711adfff0117a1bc3c234c1681d5bdabcb9582b06a664b555c4912cfbcb36';
 const calendarKinds = [31922, 31923];
@@ -261,7 +302,6 @@ function renderPins() {
       latest.set(address, event);
   }
   const view = document.querySelector('[name="map-view"]:checked').value;
-  const selectedCircle = $('map-filter').value;
   const placements = [];
   const plotted = new Set();
   const squatbridgeVenues = new Map();
@@ -285,7 +325,7 @@ function renderPins() {
     if (view !== 'all' && view !== category) continue;
     if (expired(event)) continue;
     if (event.kind === 30398 && all.has(tag(event, 'e'))) continue;
-    const circles = labels(event, namespace).map(slug => slug === 'hitchhikers' ? 'hitch' : slug);
+    const circles = [...new Set(labels(event, namespace).map(mapCircleKey))];
     if (location && !circles.includes('hackers')) circles.push('hackers');
     circles.forEach(addCircle);
     if (selectedCircle && !circles.includes(selectedCircle)) continue;
@@ -295,6 +335,7 @@ function renderPins() {
     const start = view === 'events' ? calendarMillis(event, 'start') : NaN;
     placements.push({ event, category, personalCategory, profileKey, location, circles, coordinates, start });
   }
+  if (circleButtons.size !== circleList.childElementCount) sortCircleList();
   const hasDates = placements.some(({ start }) => Number.isFinite(start));
   mapDates.hidden = !hasDates;
   for (const { event, category, personalCategory, profileKey, location, circles, coordinates, start } of placements) {
@@ -483,11 +524,6 @@ document.querySelector('.map-views').onchange = () => {
   updateHomepageHash();
   renderPins();
 };
-$('map-filter').onchange = () => {
-  const circle = $('map-filter').value;
-  selectChatRoom(roomForCircle(circle), circle);
-  updateHomepageHash();
-};
 $('member-map').onclick = async () => {
   try {
     const identity = await getIdentity();
@@ -522,7 +558,7 @@ noteForm.onsubmit = async (event) => {
       ['d', crypto.randomUUID()],
       ['g', geohash],
     ];
-    const circle = $('note-circle').value;
+    const circle = selectedCircle;
     if (circle) tags.push(['L', namespace], ['l', circle, namespace]);
     const urls = noteForm.elements.audience.value === 'public' ? PUBLIC : [MEMBERS];
     const identity = await getIdentity();
@@ -563,45 +599,49 @@ noteForm.onsubmit = async (event) => {
 
 function resetChat() {
   chatGeneration++;
-  activeRoom = '';
+  activeRoom = undefined;
   chatProfiles.clear();
   pendingChat = undefined;
   $('chat-log').replaceChildren();
   chatForm.hidden = true;
   chatForm.reset();
-  $('chat-status').textContent =
-    'Connect your Nostr signer to open a conversation on the Trustroots members relay.';
-}
-let selectedRoom = rooms.get('volunteering');
-function roomForCircle(circle) {
-  for (const [slug, room] of rooms) {
-    if (room.circle === circle) return slug;
-  }
-  return 'volunteering';
+  $('chat-status').textContent = chatPrompt();
 }
 
-function selectChatRoom(slug, circle = rooms.get(slug).circle) {
-  const button = [...$('chat-rooms').elements].find(item => item.value === slug);
-  const room = rooms.get(slug);
-  if (circle) addCircle(circle);
-  $('map-filter').value = circle;
-  renderPins();
-  if (selectedRoom === room && activeRoom) return;
+function chatPrompt() {
+  if (!selectedCircle) return 'Choose a circle to open its chat.';
+  if (!rooms.has(selectedCircle)) return 'This circle has no chat here.';
+  return 'Connect your Nostr signer to read messages.';
+}
+
+function selectCircle(circle) {
+  const button = circle ? circleButtons.get(circle) : $('all-circles');
+  if (selectedCircle === circle && activeRoom) {
+    renderPins();
+    return;
+  }
+  selectedCircle = circle;
+  const room = rooms.get(circle);
   resetChat();
-  selectedRoom = room;
-  for (const item of $('chat-rooms').elements) item.setAttribute('aria-pressed', String(item === button));
+  for (const item of $('chat-rooms').querySelectorAll('button[aria-pressed=true]'))
+    item.setAttribute('aria-pressed', 'false');
+  button.setAttribute('aria-pressed', 'true');
   $('room-name').textContent = button.textContent;
-  $('room-page').href = room.url;
+  $('room-page').hidden = !room;
+  if (room) $('room-page').href = room.url;
+  $('map-circle').hidden = !selectedCircle;
+  $('map-circle').textContent = selectedCircle ? button.textContent : '';
+  $('note-circle').textContent = selectedCircle ? button.textContent : 'None';
+  renderPins();
   void readChat();
 }
 
 function updateHomepageHash() {
   const view = document.querySelector('[name="map-view"]:checked').value;
-  const circle = $('map-filter').value;
-  const room = roomForCircle(circle);
+  const room = rooms.get(selectedCircle);
   let prefix = '';
-  if (room !== 'volunteering') prefix = room;
-  else if (circle) prefix = 'circle/' + encodeURIComponent(circle);
+  if (room && selectedCircle !== 'volunteers') prefix = selectedCircle === 'hitch' ? 'hitchhikers' : selectedCircle;
+  else if (selectedCircle) prefix = 'circle/' + encodeURIComponent(selectedCircle);
   const route = view === 'all' ? prefix : prefix + '/' + view;
   const hash = route ? '#' + route : '';
   if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
@@ -610,8 +650,7 @@ function updateHomepageHash() {
 $('chat-rooms').onclick = event => {
   const button = event.target.closest('button');
   if (!button || $('chat-rooms').disabled) return;
-  const slug = button.value;
-  selectChatRoom(slug);
+  selectCircle(button.value);
   updateHomepageHash();
 };
 
@@ -619,7 +658,12 @@ function restoreHomepageRoute() {
   const route = window.homepageRoute(location.hash);
   if (!route) return;
   document.querySelector('[name="map-view"][value="' + route.view + '"]').checked = true;
-  selectChatRoom(route.room, route.circle);
+  const circle = mapCircleKey(route.circle);
+  if (circle) {
+    addCircle(circle);
+    if (circleButtons.size !== circleList.childElementCount) sortCircleList();
+  }
+  selectCircle(circle);
 }
 window.addEventListener('hashchange', restoreHomepageRoute);
 
@@ -711,9 +755,38 @@ async function displayChatUsernames(relay, authorLabels, generation) {
   }
 }
 
+function isChatMessage(event, topic) {
+  return event.kind === 1 && event.created_at + chatLifetimeSeconds > now() && !expired(event) && event.created_at <= now() + 60 &&
+    event.tags.some(([name, value]) => name === 't' && value === topic) &&
+    !(topic === 'radiostr' &&
+      event.tags.some(([name, value]) => name === 't' && ['nowplaying', 'favorite'].includes(value)));
+}
+
+async function refreshCircleActivity() {
+  if (!currentProvider()?.signEvent || circleOrder.value !== 'recent') return;
+  const generation = ++activityGeneration;
+  try {
+    const identity = member || await getIdentity();
+    if (generation !== activityGeneration) return;
+    const relay = await connectMembers(identity);
+    const events = await relay.query([...rooms.values()].map(({ topic }) => ({
+      kinds: [1], '#t': [topic], since: now() - chatLifetimeSeconds + 1, limit: 200,
+    })));
+    if (generation !== activityGeneration) return;
+    for (const [circle, { topic }] of rooms) {
+      const dates = events.filter(event => isChatMessage(event, topic)).map(event => event.created_at);
+      latestChat.set(circle, Math.max(-1, ...dates));
+    }
+    sortCircleList();
+  } catch {
+    // Chat itself reports connection errors. Circles without activity sort alphabetically.
+  }
+}
+
 async function readChat() {
-  const room = selectedRoom;
-  if (!currentProvider()?.signEvent) return;
+  const circle = selectedCircle;
+  const room = rooms.get(circle);
+  if (!room || !currentProvider()?.signEvent) return;
   if (!activeRoom) $('chat-status').textContent = 'Loading messages…';
   const generation = ++chatGeneration;
   try {
@@ -723,17 +796,10 @@ async function readChat() {
     if (generation !== chatGeneration) return;
     const events = await relay.query([{ kinds: [1], '#t': [room.topic], since: now() - chatLifetimeSeconds + 1, limit: 200 }]);
     if (generation !== chatGeneration) return;
-    const messages = events.filter(
-      (e) =>
-        e.created_at + chatLifetimeSeconds > now() &&
-        !expired(e) &&
-        e.created_at <= now() + 60 &&
-        !(
-          room.topic === 'radiostr' &&
-          e.tags.some(([k, v]) => k === 't' && ['nowplaying', 'favorite'].includes(v))
-        ),
-    );
+    const messages = events.filter(event => isChatMessage(event, room.topic));
     messages.sort((a, b) => a.created_at - b.created_at || a.id.localeCompare(b.id));
+    latestChat.set(circle, messages.at(-1)?.created_at ?? -1);
+    sortCircleList();
     const serviceKey = messages.length ? await chatServiceKey() : '';
     if (generation !== chatGeneration) return;
     const authorLabels = new Map();
@@ -770,7 +836,7 @@ async function readChat() {
     $('chat-status').textContent = messages.length ? '' : 'No messages yet.';
   } catch (error) {
     if (generation !== chatGeneration) return;
-    activeRoom = '';
+    activeRoom = undefined;
     $('chat-log').replaceChildren();
     chatForm.hidden = true;
     $('chat-status').textContent = error.message;
@@ -779,17 +845,24 @@ async function readChat() {
 const chatObserver = new IntersectionObserver(entries => {
   if (entries.some(entry => entry.isIntersecting)) {
     chatObserver.disconnect();
-    void readChat();
+    void refreshCircleActivity();
   }
 });
-if (location.hash && window.homepageRoute(location.hash)) restoreHomepageRoute();
-else chatObserver.observe($('chat-heading'));
-window.addEventListener('nostr:accountChanged', () => void readChat());
+if (location.hash) restoreHomepageRoute();
+chatObserver.observe($('chat-heading'));
+window.addEventListener('nostr:accountChanged', () => {
+  void readChat();
+  void refreshCircleActivity();
+});
 window.addEventListener('nostr:ready', () => {
-  if (!activeRoom && $('chat-heading').getBoundingClientRect().top < innerHeight) void readChat();
+  if ($('chat-heading').getBoundingClientRect().top >= innerHeight) return;
+  if (!activeRoom) void readChat();
+  void refreshCircleActivity();
 });
 setInterval(() => {
-  if (activeRoom && !document.hidden && !chatForm.querySelector('button').disabled) void readChat();
+  if (document.hidden || chatForm.querySelector('button').disabled) return;
+  if (activeRoom) void readChat();
+  if ($('chat-heading').getBoundingClientRect().top < innerHeight) void refreshCircleActivity();
 }, 20000);
 
 chatForm.onsubmit = async (event) => {

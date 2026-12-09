@@ -43,17 +43,17 @@
       if (circleRoute) {
         try {
           const circle = decodeURIComponent(circleRoute[1]);
-          if (circle.length <= 80) return { room: 'volunteering', circle, view: circleRoute[2] || 'all' };
+          if (circle.length <= 80) return { circle, view: circleRoute[2] || 'all' };
         } catch { /* Invalid percent encoding is not a homepage route. */ }
         return;
       }
       // Keep older shared links readable.
       hash = hash.replace(/([#/])(hosting|meeting)s$/, '$1$2');
       const match = /^#(hackers|hitchhikers|radio)(?:\/(hosting|meeting|events|locations))?$/.exec(hash);
-      if (match) return { room: match[1], view: match[2] || 'all' };
+      if (match) return { circle: match[1] === 'hitchhikers' ? 'hitch' : match[1], view: match[2] || 'all' };
       const allCircles = /^#\/?(hosting|meeting|events|locations)$/.exec(hash);
-      if (allCircles) return { room: 'volunteering', view: allCircles[1] };
-      if (!hash) return { room: 'volunteering', view: 'all' };
+      if (allCircles) return { circle: '', view: allCircles[1] };
+      if (!hash) return { circle: '', view: 'all' };
     }
     (function () {
       var path = window.location.pathname.replace(/\/index\.html$/, '/');
@@ -69,7 +69,6 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script defer src="https://cdn.jsdelivr.net/npm/nostr-tools@2.25.2/lib/nostr.bundle.js" integrity="sha384-FXQAsrQPF8+Yw4G9sjW+s9sUIozKgjjidpD4OPcUaIxR5Z7gMcDFArOKmEq+KES2" crossorigin=""></script>
-  <script defer src="examples/squatbridge/squatbridge-circles.js"></script>
   <script type="module" src="home.js"></script>
 </head>
 <body>
@@ -106,7 +105,7 @@
     <div class="hub-columns">
     <section class="map-column" aria-label="Map">
       <div class="map-filters">
-        <select id="map-filter" aria-label="Trustroots circle"><option value="">All circles</option></select>
+        <strong id="map-circle" hidden></strong>
         <div class="map-views" role="group" aria-label="Map view">
           <label><input type="radio" name="map-view" value="all" checked><span>All</span></label>
           <label><input type="radio" name="map-view" value="hosting"><span>Hosting</span></label>
@@ -127,7 +126,7 @@
         <form id="note-form">
           <label>Location <input name="location" required maxlength="12" placeholder="Pick a point on the map or enter a geohash"></label>
           <label>Note <textarea name="content" required minlength="3" maxlength="4000"></textarea></label>
-          <label>Trustroots circle (optional) <select id="note-circle"><option value="">No circle</option></select></label>
+          <p>Circle: <strong id="note-circle">None</strong></p>
           <label>Audience <select name="audience"><option value="members">Trustroots members</option><option value="public">Public · anyone can read</option></select></label>
           <button>Publish map note</button>
         </form>
@@ -136,15 +135,17 @@
     </section>
     <section class="chat-column" id="chat-heading" aria-label="Chat">
       <div class="messenger">
-        <fieldset id="chat-rooms" aria-label="Conversations">
-          <button type="button" value="volunteering" aria-pressed="true">Volunteers</button>
-          <button type="button" value="hackers" aria-pressed="false">Hackers</button>
-          <button type="button" value="hitchhikers" aria-pressed="false">Hitchhikers</button>
-          <button type="button" value="radio" aria-pressed="false">Radio</button>
+        <fieldset id="chat-rooms" aria-label="Circles">
+          <label>Order <select id="circle-order">
+            <option value="recent">Latest chat</option>
+            <option value="alphabetical">A–Z</option>
+          </select></label>
+          <button id="all-circles" type="button" value="" aria-pressed="true">All circles</button>
+          <div id="circle-list"></div>
         </fieldset>
         <div class="conversation">
-          <header><h3 id="room-name">Volunteers</h3><a id="room-page" href="https://www.trustroots.org/volunteers" title="View on Trustroots"><img src="background-assets/logo-trustroots-icon.svg" width="24" height="28" alt="View on Trustroots"></a></header>
-          <p id="chat-status" role="status">Connect your signer to read messages.</p>
+          <header><h3 id="room-name">All circles</h3><a id="room-page" hidden title="View on Trustroots"><img src="background-assets/logo-trustroots-icon.svg" width="24" height="28" alt="View on Trustroots"></a></header>
+          <p id="chat-status" role="status">Choose a circle to open its chat.</p>
           <ol id="chat-log" aria-label="Messages"></ol>
           <form id="chat-form" hidden>
             <textarea name="content" aria-label="Message" required maxlength="500"></textarea>

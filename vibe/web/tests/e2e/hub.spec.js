@@ -108,12 +108,16 @@ test.describe('Nostroots Web hub', () => {
   test('shows map, chat and all grouped directory links on first load', async ({ page, isMobile }) => {
     await page.goto('/');
     const chat = await page.locator('.chat-column').boundingBox();
+    const circles = await page.locator('#chat-rooms').boundingBox();
+    const conversation = await page.locator('.conversation').boundingBox();
     const map = await page.locator('.map-column').boundingBox();
     const apps = await page.locator('#directory').boundingBox();
     if (isMobile) {
+      expect(circles.y + circles.height).toBeLessThanOrEqual(conversation.y);
       expect(map.y + map.height).toBeLessThanOrEqual(chat.y);
       expect(chat.y + chat.height).toBeLessThanOrEqual(apps.y);
     } else {
+      expect(circles.x + circles.width).toBeLessThanOrEqual(conversation.x);
       expect(chat.x + chat.width).toBeLessThanOrEqual(map.x);
       expect(map.x + map.width).toBeLessThanOrEqual(apps.x);
     }
@@ -121,8 +125,9 @@ test.describe('Nostroots Web hub', () => {
     await expect(page.locator('#third-party-section + #wikis-section h3')).toBeVisible();
     await expect(page.locator('.hub-nav').getByRole('link', {name:'Mobile app'})).toHaveAttribute('href', 'https://team.trustroots.org/apps/');
     await expect(page.locator('#download-section, .card, .app-qr')).toHaveCount(0);
-    await expect(page.locator('#map-filter')).toHaveValue('');
-    await expect(page.locator('#chat-rooms button')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'All circles', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#circle-order')).toHaveValue('recent');
+    await expect(page.locator('#circle-list button').first()).toHaveText('acroyoga');
     await expect(page.locator('#wikis-section a:visible')).toHaveCount(5);
     const thirdParty = page.locator('#third-party-section');
     await expect(thirdParty.getByRole('link', { name: 'Bookstr' })).toHaveAttribute('href', 'https://bookstr.xyz/');
@@ -304,17 +309,17 @@ test.describe('Nostroots Web hub', () => {
   test('restores chat and map circles from homepage fragments', async ({ page }) => {
     await page.goto('/#hackers');
     await expect(page.locator('#room-name')).toHaveText('Hackers');
-    await expect(page.locator('#map-filter')).toHaveValue('hackers');
+    await expect(page.getByRole('button', { name: 'Hackers', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Hitchhikers', exact: true }).click();
     await expect(page).toHaveURL(/\/#hitchhikers$/);
-    await expect(page.locator('#map-filter')).toHaveValue('hitch');
+    await expect(page.getByRole('button', { name: 'Hitchhikers', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.reload();
     await expect(page.locator('#room-name')).toHaveText('Hitchhikers');
-    await page.getByRole('button', { name: 'Volunteers', exact: true }).click();
+    await page.getByRole('button', { name: 'All circles', exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('#map-filter')).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'All circles', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.goBack();
-    await expect(page.locator('#map-filter')).toHaveValue('hitch');
+    await expect(page.getByRole('button', { name: 'Hitchhikers', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.goBack();
     await expect(page.locator('#room-name')).toHaveText('Hackers');
   });
@@ -329,11 +334,11 @@ test.describe('Nostroots Web hub', () => {
     await page.reload();
     await expect(page.getByRole('radio', { name: 'Events' })).toBeChecked();
     await expect(page.locator('#room-name')).toHaveText('Hitchhikers');
-    await expect(page.locator('#map-filter')).toHaveValue('hitch');
-    await page.getByRole('button', { name: 'Volunteers', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Hitchhikers', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'All circles', exact: true }).click();
     await expect(page).toHaveURL(/#\/events$/);
     await page.reload();
-    await expect(page.locator('#map-filter')).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'All circles', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('radio', { name: 'Events' })).toBeChecked();
     await page.getByRole('radio', { name: 'Locations' }).check();
     await expect(page).toHaveURL(/#\/locations$/);
@@ -346,19 +351,19 @@ test.describe('Nostroots Web hub', () => {
   test('shares the selected map circle through view changes and history', async ({ page }) => {
     await page.goto('/#meetings');
     await expect(page.getByRole('radio', { name: 'Meeting' })).toBeChecked();
-    const circle = page.locator('#map-filter');
-    await circle.selectOption('punks');
+    const punks = page.getByRole('button', { name: 'punks', exact: true });
+    await punks.click();
     await expect(page).toHaveURL(/#circle\/punks\/meeting$/);
     await page.getByRole('radio', { name: 'Events' }).check();
     await expect(page).toHaveURL(/#circle\/punks\/events$/);
     await page.reload();
-    await expect(circle).toHaveValue('punks');
-    await circle.selectOption('hitch');
+    await expect(punks).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Hitchhikers', exact: true }).click();
     await expect(page).toHaveURL(/#hitchhikers\/events$/);
     await expect(page.locator('#room-name')).toHaveText('Hitchhikers');
     await page.goBack();
-    await expect(circle).toHaveValue('punks');
-    await expect(page.locator('#room-name')).toHaveText('Volunteers');
+    await expect(punks).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#room-name')).toHaveText('punks');
   });
 
   test('redirects legacy root hash routes to the web app', async ({ page }) => {

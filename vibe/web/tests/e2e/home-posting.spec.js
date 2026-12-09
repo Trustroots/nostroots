@@ -67,17 +67,31 @@ test('signs map notes for the selected audience and authenticates chat directly 
     });
   });
   await page.goto('/');
-  await page.locator('#chat-heading').scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Volunteers', exact: true }).click();
   await expect(page.locator('#chat-status')).toContainText('login denied');
   await expect(page.locator('#chat-form')).toBeHidden();
   expect(chatReads).toEqual([]);
   expect(published).toEqual([]);
   acceptAuth = true;
+  const radioMessage = finalizeEvent({
+    kind: 1, created_at: Math.floor(Date.now() / 1000) - 60, tags: [['t', 'radiostr']], content: 'Earlier radio chat',
+  }, secret);
+  messages.set(radioMessage.id, radioMessage);
+  const nowPlaying = finalizeEvent({
+    kind: 1, created_at: Math.floor(Date.now() / 1000) + 10,
+    tags: [['t', 'radiostr'], ['t', 'nowplaying']], content: 'A new track',
+  }, secret);
+  messages.set(nowPlaying.id, nowPlaying);
+  await page.getByRole('button', { name: 'Load members’ notes' }).click();
+  await page.locator('#circle-order').selectOption('alphabetical');
+  await page.locator('#circle-order').selectOption('recent');
+  await expect(page.locator('#circle-list button').first()).toHaveText('Radio');
   await page.getByText('Add map note', { exact: true }).click();
   const note = page.locator('#note-form');
   await note.getByLabel('Location').fill('u33dc1');
   await note.getByLabel('Note', { exact: true }).fill('Community meal');
-  await note.getByLabel('Trustroots circle').selectOption('punks');
+  await page.getByRole('button', { name: 'punks', exact: true }).click();
+  await expect(note.locator('#note-circle')).toHaveText('punks');
   await note.getByRole('button').click();
   await expect(page.locator('#note-status')).toContainText('posting denied');
   expect(published.map((item) => item.url)).toEqual([members]);
@@ -103,6 +117,13 @@ test('signs map notes for the selected audience and authenticates chat directly 
   await page.getByLabel('Message', { exact: true }).fill('Hello circle');
   await page.getByRole('button', { name: 'Post message' }).click();
   await expect(page.locator('#chat-log')).toContainText('Hello circle');
+  await expect(page.locator('#circle-order')).toHaveValue('recent');
+  await expect(page.locator('#circle-list button').first()).toHaveText('Hackers');
+  await expect(page.locator('#circle-list button').nth(1)).toHaveText('Radio');
+  await page.locator('#circle-order').selectOption('alphabetical');
+  await expect(page.locator('#circle-list button').first()).toHaveText('acroyoga');
+  await page.locator('#circle-order').selectOption('recent');
+  await expect(page.locator('#circle-list button').first()).toHaveText('Hackers');
   await expect(page.locator('#chat-log').getByRole('img', { name: 'Signer unknown' })).toHaveAttribute('title', 'Signer unknown');
   serviceKeyAvailable = true;
   await page.getByRole('button', { name: 'Inspect Nostr event' }).click();

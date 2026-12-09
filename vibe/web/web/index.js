@@ -17,6 +17,20 @@ import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.5.0/+esm?nrv=202
 import { mnemonicToSeedSync, validateMnemonic } from 'https://cdn.jsdelivr.net/npm/bip39@3.1.0/+esm?nrv=20260508a';
 import { HDKey } from 'https://cdn.jsdelivr.net/npm/@scure/bip32@2.0.1/+esm?nrv=20260804a';
 
+import {
+    TRUSTROOTS_CIRCLE_SLUG_LIST,
+    canonicalTrustrootsCircleSlugKey,
+    normalizeTrustrootsCircleSlugKey,
+} from '../trustroots-circles.js';
+
+export {
+    TRUSTROOTS_CIRCLE_SLUG_LIST,
+    TRUSTROOTS_CIRCLE_KEY_ALIASES,
+    canonicalTrustrootsCircleSlugKey,
+    normalizeTrustrootsCircleSlugKey,
+    trustrootsCircleKeyAlias,
+} from '../trustroots-circles.js';
+
 const NR_WEB_ANALYTICS_ALLOWED_KEYS = new Set([
     'area_prefix',
     'chat_type',
@@ -709,77 +723,6 @@ export const CHAT_NSEC_LEAK_FIXTURE =
 // Folded: trustroots-circles-list.js
 // ---------------------------------------------------------------------------
 /**
- * Trustroots circle slugs (tribes) for Nostr tags and nr-web UI — lowercase,
- * no ASCII hyphens (matches trustrootsimporttool `d` / `l` values).
- *
- * Keep aligned with Trustroots + kind 30410 circle directory imports.
- */
-export const TRUSTROOTS_CIRCLE_SLUG_LIST = Object.freeze([
-    'hosts',
-    'hitch',
-    'dumpsterdivers',
-    'families',
-    'musicians',
-    'buskers',
-    'veg',
-    'hackers',
-    'lgbtq',
-    'ecoliving',
-    'lindyhoppers',
-    'nomads',
-    'punks',
-    'cyclists',
-    'foodsharing',
-    'yoga',
-    'climbers',
-    'hikers',
-    'sailors',
-    'artists',
-    'rainbowgathering',
-    'slackline',
-    'spirituals',
-    'dancers',
-    'acroyoga',
-    'jugglers',
-    'vanlife',
-    'volunteers',
-    'winemakers',
-    'squatters',
-    'surfers',
-    'skateboarders',
-    'pilgrims',
-    'photographers',
-    'naturists',
-    'motorcyclists',
-    'feminists',
-    'circus',
-    'cooking',
-    'burners',
-    'beerbrewers',
-    'anarchists',
-    'gardeners',
-    'scubadivers',
-    'ravers',
-    'zerowasters',
-    'activists',
-    'runners',
-    'filmmakers',
-    'books',
-    'cypherpunks',
-    'lightfoot'
-]);
-
-/**
- * Canonical Nostr circle key aliases (legacy/user-entered -> canonical key).
- * Used before matching circle metadata and known circle sets.
- */
-export const TRUSTROOTS_CIRCLE_KEY_ALIASES = Object.freeze({
-    hitchhikers: 'hitch',
-    trustrootsvolunteers: 'volunteers',
-    gardenersfarmers: 'gardeners'
-});
-
-/**
  * Canonical Trustroots web slug overrides for circles whose Nostr key is dashless
  * but trustroots.org route/CDN paths are hyphenated.
  */
@@ -1012,14 +955,6 @@ export function getCircleMetaDTagFromTags(tags) {
     return row ? String(row[1]).trim().toLowerCase() : '';
 }
 
-/** Lowercase slug for map keys / matching; strips ASCII hyphens (matches import tool + nr-web list). */
-export function normalizeTrustrootsCircleSlugKey(slug) {
-    return String(slug || '')
-        .trim()
-        .toLowerCase()
-        .replace(/-/g, '');
-}
-
 /**
  * Normalize legacy Trustroots circle aliases like `trustrootsvolunteers` or
  * `trustroots-rainbow-gathering` into known canonical circle keys.
@@ -1056,20 +991,6 @@ export function trustrootsCircleWebSlugOverride(slug) {
     const key = canonicalTrustrootsCircleSlugKey(slug);
     if (!key) return '';
     return String(TRUSTROOTS_CIRCLE_WEB_SLUG_OVERRIDES[key] || '').trim().toLowerCase();
-}
-
-/** Resolve canonical Nostr key alias (if any) for a slug. */
-export function trustrootsCircleKeyAlias(slug) {
-    const key = normalizeTrustrootsCircleSlugKey(slug);
-    if (!key) return '';
-    return String(TRUSTROOTS_CIRCLE_KEY_ALIASES[key] || '').trim().toLowerCase();
-}
-
-/** Canonical Nostr circle key after hyphen stripping and known alias resolution. */
-export function canonicalTrustrootsCircleSlugKey(slug) {
-    const key = normalizeTrustrootsCircleSlugKey(slug);
-    if (!key) return '';
-    return trustrootsCircleKeyAlias(key) || key;
 }
 
 /** Extract Trustroots web slug from `uploads-circle/<slug>/...` picture URLs. */

@@ -69,14 +69,25 @@ function coordinates(venue) {
   return g ? { g, latlng: Number(lat) + ',' + Number(lon) } : null;
 }
 
-export function venueResolver(read = readJson) {
-  const cache = new Map();
+export function venueResolver(read = readJson, saved = new Map(), now = Date.now) {
+  const requests = new Map();
+  async function lookup(id) {
+    const cached = saved.get(id);
+    if (cached?.expiresAt > now()) return cached.venue;
+    const detail = await read(new URL('location/' + id + '.json', API), { optional: true });
+    const fields = ['title', 'map', 'squat', 'timezone'];
+    const venue = detail && Object.fromEntries(
+      fields.filter((field) => Object.hasOwn(detail, field)).map((field) => [field, detail[field]]),
+    );
+    const hours = venue ? 24 : 6;
+    saved.set(id, { expiresAt: now() + hours * 3600000, venue });
+    return venue;
+  }
   return async (venue) => {
     if (coordinates(venue) && Object.hasOwn(venue, 'squat')) return venue;
     if (!/^[\da-f-]{36}$/i.test(venue.id || '')) return venue;
-    if (!cache.has(venue.id))
-      cache.set(venue.id, read(new URL('location/' + venue.id + '.json', API), { optional: true }));
-    return { ...venue, ...(await cache.get(venue.id)) };
+    if (!requests.has(venue.id)) requests.set(venue.id, lookup(venue.id));
+    return { ...venue, ...(await requests.get(venue.id)) };
   };
 }
 

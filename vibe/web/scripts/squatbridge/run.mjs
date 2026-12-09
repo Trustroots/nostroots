@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { pilotPages } from './radar.mjs';
+import { pilotPages, venueResolver } from './radar.mjs';
 import { scan } from './scan.mjs';
 import { deliver, prepare, relayWriter, signer } from './publish.mjs';
 
@@ -36,8 +36,33 @@ if (mode === 'dry-run' || mode === 'pilot-preview') {
       git('push', '-q', 'origin', 'HEAD:refs/heads/squatbridge-state');
     }
   }
+  const cacheFile = process.env.SQUATBRIDGE_VENUE_CACHE;
+  const venues = new Map();
+  if (cacheFile) {
+    try {
+      const now = Date.now();
+      for (const [id, entry] of Object.entries(JSON.parse(await readFile(cacheFile, 'utf8')))) {
+        if (entry?.expiresAt > now) venues.set(id, entry);
+      }
+    } catch (error) {
+      if (error.code !== 'ENOENT') console.warn('Ignoring unreadable Radar venue cache:', error.message);
+    }
+  }
+  let feed;
+  try {
+    feed = await scan({ pages, venue: venueResolver(undefined, venues) });
+  } finally {
+    if (cacheFile) {
+      try {
+        await writeFile(cacheFile + '.tmp', JSON.stringify(Object.fromEntries(venues)));
+        await rename(cacheFile + '.tmp', cacheFile);
+      } catch (error) {
+        console.warn('Could not write Radar venue cache:', error.message);
+      }
+    }
+  }
   const pending = prepare({
-    scan: await scan({ pages }),
+    scan: feed,
     state,
     pubkey,
     sign,

@@ -98,6 +98,12 @@ The automated bridge MUST sign public Radar occurrences as NIP-52 calendar event
 - **AND** a former or unclassified venue MUST contribute no squatters label
 - **AND** an occurrence without matching evidence MUST be publishable without any circle labels.
 
+#### Scenario: Scheduled worldwide import
+
+- **WHEN** scheduled publishing is enabled
+- **THEN** Squatbridge MUST read the worldwide Radar event feed every two hours
+- **AND** it MUST reuse public venue details across runs for up to 24 hours and avoid rechecking a missing venue for six hours while the cache is available.
+
 #### Scenario: Resuming a calendar import
 
 - **WHEN** only one project relay has acknowledged a revision

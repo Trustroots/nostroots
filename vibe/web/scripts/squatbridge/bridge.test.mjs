@@ -68,6 +68,43 @@ test('gets missing public coordinates and status from the linked venue once', as
   assert.equal(calls, 1);
 });
 
+test('reuses saved venue details and checks missing venues sooner', async () => {
+  const hour = 3600000;
+  let now = 0;
+  const found = { id: '73732b56-1723-4456-9274-7924bfb152e7', title: 'Search title' };
+  const missing = { id: '73732b56-1723-4456-9274-7924bfb152e8', title: 'Missing venue' };
+  const calls = [];
+  const read = async (url) => {
+    const id = url.pathname.split('/').at(-1).slice(0, -5);
+    calls.push(id);
+    return id === found.id ? { map: venue.map, timezone: 'Europe/Madrid', unused: 'ignored' } : null;
+  };
+  let saved = new Map();
+  let resolve = venueResolver(read, saved, () => now);
+  const resolved = { ...found, map: venue.map, timezone: 'Europe/Madrid' };
+  assert.deepEqual(await resolve(found), resolved);
+  assert.deepEqual(await resolve(missing), missing);
+  assert.deepEqual(calls, [found.id, missing.id]);
+
+  saved = new Map(Object.entries(JSON.parse(JSON.stringify(Object.fromEntries(saved)))));
+  now = 2 * hour;
+  resolve = venueResolver(read, saved, () => now);
+  assert.deepEqual(await resolve(found), resolved);
+  assert.deepEqual(await resolve(missing), missing);
+  assert.equal(calls.length, 2);
+
+  now = 6 * hour;
+  resolve = venueResolver(read, saved, () => now);
+  assert.deepEqual(await resolve(missing), missing);
+  assert.deepEqual(await resolve(found), resolved);
+  assert.deepEqual(calls.slice(2), [missing.id]);
+
+  now = 24 * hour;
+  resolve = venueResolver(read, saved, () => now);
+  assert.deepEqual(await resolve(found), resolved);
+  assert.deepEqual(calls.slice(2), [missing.id, found.id]);
+});
+
 test('keeps stable addresses across metadata edits and distinct addresses for repeats', () => {
   const repeat = {
     ...listing,

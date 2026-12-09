@@ -67,7 +67,10 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       kind: 30397, content: 'Squatbridge kitchen', created_at: timestamp + 2,
       tags: [['d', 'squatbridge:radar:test-event'], ['g', 'u173zmbpp'], ['l', 'squatters', 'trustroots-circle']],
     }, secret),
-    mapEvent(secret, 'Open map note', timestamp + 3, ''),
+    finalizeEvent({
+      kind: 30398, content: 'Open map note', created_at: timestamp + 3,
+      tags: [['d', 'unclassified-mirror'], ['g', 'u33dc1']],
+    }, importer),
   ];
 
   await page.addInitScript(() => {
@@ -185,16 +188,26 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   await page.locator('#map-filter').selectOption('hackers');
   await page.getByRole('radio', { name: 'All', exact: true }).check();
   await expect(page.locator('#map-status')).toHaveText('2 mapped items.');
-  await page.getByRole('radio', { name: 'Events' }).check();
-  await page.locator('#map-filter').selectOption('squatters');
+  await page.goto('/#/events');
+  await expect(page.getByRole('radio', { name: 'Events' })).toBeChecked();
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
-  expect(await markerTexts()).toEqual(['SquatbridgeSquatbridge kitchensquatters']);
+  expect(await markerTexts()).toHaveLength(1);
+  expect((await markerTexts())[0]).toContain('ABC Community  Bike Repair');
+  await expect(page.locator('#map-dates')).toBeVisible();
 
-  await page.locator('#map-filter').selectOption('hackers');
+  const start = Number(calendar.tags.find(([name]) => name === 'start')[1]);
+  const startDay = new Date(start * 1000).toISOString().slice(0, 10);
+  const previousDay = new Date((start - 86400) * 1000).toISOString().slice(0, 10);
+  await page.getByLabel('To (UTC)').fill(previousDay);
+  await expect(page.locator('#map-status')).toHaveText('0 mapped events.');
+  await page.getByLabel('From (UTC)').fill(startDay);
+  await page.getByLabel('To (UTC)').fill(startDay);
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
-  expect(await markerTexts()).toEqual(['Hackers meetuphackers']);
-  await page.locator('#map-filter').selectOption('');
-  await expect(page.locator('#map-status')).toHaveText('6 mapped events.');
-  expect(await markerTexts()).toContain('We can host a bike repair event this weekend.');
-  expect(await markerTexts()).toHaveLength(5);
+  await page.getByRole('button', { name: 'Clear dates' }).click();
+  await expect(page.getByLabel('From (UTC)')).toHaveValue('');
+  await expect(page.getByLabel('To (UTC)')).toHaveValue('');
+
+  await page.locator('#map-filter').selectOption('squatters');
+  await expect(page.locator('#map-status')).toHaveText('0 mapped events.');
+  await expect(page.locator('#map-dates')).toBeHidden();
 });

@@ -117,6 +117,11 @@
       </div>
       <button id="member-map" type="button">Load members’ notes</button>
       <div id="event-map" aria-label="Map of traveler events"></div>
+      <div id="map-dates" role="group" aria-label="Event dates (UTC)" hidden>
+        <label>From (UTC) <input id="map-date-from" type="date"></label>
+        <label>To (UTC) <input id="map-date-to" type="date"></label>
+        <button id="clear-map-dates" type="button">Clear dates</button>
+      </div>
       <p id="map-status" role="status">Loading public map events…</p>
       <details id="add-note"><summary>Add map note</summary>
         <form id="note-form">

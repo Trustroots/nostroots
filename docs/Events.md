@@ -214,6 +214,10 @@ Aggregate counts per plus code, used to show activity. Addressable and short-liv
 
 ### Homepage map and circle chat
 
+The homepage Events view hides kinds 30397 and 30398. Its date filter uses
+the scheduled start and end of geolocated NIP-52 calendar events (kinds 31922
+and 31923).
+
 The homepage publishes kind 30397 notes with a single lowercase `g` geohash tag for location, following the [NIP-52 location tag convention](https://github.com/nostr-protocol/nips/blob/master/52.md). Map picks use six characters. The homepage can still read older Plus Code notes. The original mobile schema and Plus Code subscriptions do not accept or discover geohash-only notes. An optional
 `["l", "<slug>", "trustroots-circle"]` label, paired with
 `["L", "trustroots-circle"]`, associates the note with the same circle used by

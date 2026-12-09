@@ -21,6 +21,9 @@ const expired = (event) =>
   event.tags.some(([name, time]) => name === 'expiration' && Number(time) <= now());
 const noteForm = $('note-form');
 const chatForm = $('chat-form');
+const mapDates = $('map-dates');
+const dateFrom = $('map-date-from');
+const dateTo = $('map-date-to');
 const seen = new Map();
 let pendingNote, pendingChat;
 const inspector = $('event-inspector');
@@ -107,6 +110,21 @@ for (const slug of [...(window.SQUATBRIDGE_CIRCLES?.slugs || [])].sort()) addCir
 
 const squatbridgePublisher = '2bc711adfff0117a1bc3c234c1681d5bdabcb9582b06a664b555c4912cfbcb36';
 const calendarKinds = [31922, 31923];
+const dayMillis = 86_400_000;
+
+function calendarMillis(event, name) {
+  const value = tag(event, name);
+  if (event.kind === 31923 && /^-?\d+$/.test(value)) {
+    const time = Number(value) * 1000;
+    return new Date(time).getTime();
+  }
+  if (event.kind === 31922 && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const time = Date.parse(value);
+    if (Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value) return time;
+  }
+  return NaN;
+}
+
 function isSquatbridgeCalendar(event) {
   return event.pubkey === squatbridgePublisher && calendarKinds.includes(event.kind);
 }
@@ -199,6 +217,11 @@ function renderPins() {
       latest.set(address, event);
   }
   const view = document.querySelector('[name="map-view"]:checked').value;
+  const from = dateFrom.value ? dateFrom.valueAsNumber : -Infinity;
+  const to = dateTo.value ? dateTo.valueAsNumber + dayMillis : Infinity;
+  const filteringDates = Boolean(dateFrom.value || dateTo.value);
+  const selectedCircle = $('map-filter').value;
+  const placements = [];
   const plotted = new Set();
   const squatbridgeVenues = new Map();
   let count = 0;
@@ -224,9 +247,22 @@ function renderPins() {
     const circles = labels(event, namespace).map(slug => slug === 'hitchhikers' ? 'hitch' : slug);
     if (location && !circles.includes('hackers')) circles.push('hackers');
     circles.forEach(addCircle);
-    if ($('map-filter').value && !circles.includes($('map-filter').value)) continue;
+    if (selectedCircle && !circles.includes(selectedCircle)) continue;
+    if (view === 'events' && (event.kind === 30397 || event.kind === 30398)) continue;
     const coordinates = location?.coordinates || position(event);
-    if (!coordinates || (profileKey && plotted.has(profileKey))) continue;
+    if (!coordinates) continue;
+    const start = view === 'events' ? calendarMillis(event, 'start') : NaN;
+    placements.push({ event, personalCategory, profileKey, location, circles, coordinates, start });
+  }
+  const hasDates = placements.some(({ start }) => Number.isFinite(start));
+  mapDates.hidden = !hasDates;
+  for (const { event, personalCategory, profileKey, location, circles, coordinates, start } of placements) {
+    if (hasDates && filteringDates) {
+      const end = calendarMillis(event, 'end');
+      const endsBeforeRange = end > start ? end <= from : start < from;
+      if (!Number.isFinite(start) || endsBeforeRange || start >= to || from >= to) continue;
+    }
+    if (profileKey && plotted.has(profileKey)) continue;
     if (profileKey) plotted.add(profileKey);
     count++;
     if (!pins) continue;
@@ -380,6 +416,12 @@ if (window.L) {
     pickedPin = window.L.circleMarker(latlng, { color: '#ae531b', radius: 8 }).addTo(map);
   });
 }
+mapDates.onchange = renderPins;
+$('clear-map-dates').onclick = () => {
+  dateFrom.value = '';
+  dateTo.value = '';
+  renderPins();
+};
 document.querySelector('.map-views').onchange = () => {
   updateHomepageHash();
   renderPins();

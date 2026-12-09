@@ -16,6 +16,8 @@
 .hub summary { cursor: pointer; font-weight: 600; color: var(--accent-dark); }
 #add-note { margin-top: .75rem; }
 #event-map { height: clamp(17rem, 42vh, 29rem); background: #e6efeb; isolation: isolate; }
+#map-dates:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-top: .75rem; }
+#map-dates label { display: grid; gap: .2rem; }
 #chat-log li, .leaflet-popup-content { white-space: pre-wrap; overflow-wrap: anywhere; }
 #chat-log {
   display: flex;

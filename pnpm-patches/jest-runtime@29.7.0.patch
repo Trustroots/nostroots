@@ -1,0 +1,21 @@
+diff --git a/build/helpers.js b/build/helpers.js
+--- a/build/helpers.js
++++ b/build/helpers.js
+@@ -15,7 +15,7 @@
+   return data;
+ }
+ function _glob() {
+-  const data = _interopRequireDefault(require('glob'));
++  const data = require('glob');
+   _glob = function () {
+     return data;
+   };
+@@ -107,7 +107,7 @@
+     try {
+       const slashedDirname = (0, _slash().default)(dirname);
+       const matches = _glob()
+-        .default.sync(`${pathToModule}.*`)
++        .globSync(`${pathToModule}.*`)
+         .map(match => (0, _slash().default)(match))
+         .map(match => {
+           const relativePath = path().posix.relative(slashedDirname, match);

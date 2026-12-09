@@ -1,0 +1,21 @@
+diff --git a/build/CoverageReporter.js b/build/CoverageReporter.js
+--- a/build/CoverageReporter.js
++++ b/build/CoverageReporter.js
+@@ -26,7 +26,7 @@
+   return data;
+ }
+ function _glob() {
+-  const data = _interopRequireDefault(require('glob'));
++  const data = require('glob');
+   _glob = function () {
+     return data;
+   };
+@@ -372,7 +372,7 @@
+               // of execution time.
+               if (filesByGlob[absoluteThresholdGroup] === undefined) {
+                 filesByGlob[absoluteThresholdGroup] = _glob()
+-                  .default.sync(absoluteThresholdGroup)
++                  .globSync(absoluteThresholdGroup)
+                   .map(filePath => path().resolve(filePath));
+               }
+               if (filesByGlob[absoluteThresholdGroup].indexOf(file) > -1) {

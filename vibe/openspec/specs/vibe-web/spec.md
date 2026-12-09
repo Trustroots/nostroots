@@ -164,6 +164,8 @@ Shells that set this marker include `nr-app` BrowserScreen and native iOS
 
 #### Scenario: Community chat
 
+- The Hitchhikers composer MUST offer per-message opt-in to Hitchat (Matrix and Signal), unchecked by default and reset after sending.
+
 - List conversations beside the message pane on desktop and above it on mobile. Open Volunteers automatically when chat comes into view with a signer available, and load a selected room immediately.
 
 - Selecting Hackers, Hitchhikers or Radio sets the homepage fragment and matching map circle. Direct links and browser history restore the selection. Volunteers uses all circles and omits the room from the fragment. The circle selector precedes the map types on the same row when space permits. Links put the circle first, as in `#hitchhikers/hosting`. Across all circles the first slot is empty (`#/hosting`, `#/meeting`, `#/events`, or `#/locations`). Bare view shortcuts such as `#hosting` are also accepted. All omits the view segment. Choosing a map circle updates the link. Circles without a chat room use an explicit map route such as `#circle/punks/events` and show the Volunteers chat.

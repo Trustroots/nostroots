@@ -42,13 +42,16 @@ func (p *NostrPublisher) AuthProbe(ctx context.Context) error {
 }
 
 func (p *NostrPublisher) Publish(ctx context.Context, content string) error {
+	return p.publishEvent(ctx, buildChannelEvent(strings.TrimSpace(content)))
+}
+
+func (p *NostrPublisher) publishEvent(ctx context.Context, event nostr.Event) error {
 	conn, err := p.connectAndAuthenticate(ctx)
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
 
-	event := buildChannelEvent(strings.TrimSpace(content))
 	if event.Content == "" {
 		return fmt.Errorf("refusing to publish empty content")
 	}

@@ -95,6 +95,8 @@
 #chat-status:empty { display: none; }
 #chat-form[hidden] { display: grid !important; visibility: hidden; }
 #chat-form { grid-area: composer; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .55rem; max-width: none; margin: .75rem 0 0; padding-top: .75rem; border-top: 1px solid var(--line); }
+#hitchat-destination:not([hidden]) { display: flex; align-items: center; gap: .45rem; grid-column: 1 / -1; }
+#hitchat-destination[hidden] { display: none; }
 #chat-form textarea { min-width: 0; min-height: 2.75rem; max-height: 8rem; resize: vertical; border-radius: .55rem; background: white; }
 #chat-form button { display: grid; place-items: center; align-self: end; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: .55rem; }
 .map-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .75rem; }

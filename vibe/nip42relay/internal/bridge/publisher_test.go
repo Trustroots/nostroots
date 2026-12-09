@@ -1,7 +1,9 @@
 package bridge
 
 import (
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/trustroots/nostroots/vibe/nip42relay/internal/auth"
 )
@@ -35,5 +37,23 @@ func TestBuildChannelEvent(t *testing.T) {
 	lTag := e.Tags.GetFirst([]string{"l"})
 	if lTag == nil || lTag.Value() != TargetChannelSlug {
 		t.Fatalf("missing l tag channel slug")
+	}
+}
+
+func TestHitchatEventKeepsSourceDeadlineOnRetry(t *testing.T) {
+	created := time.Unix(1_800_000_000, 0)
+	expiry := created.Add(28 * 24 * time.Hour)
+	msg := MatrixMessage{TimestampMS: created.UnixMilli(), Body: "Ride found", EventID: "$source"}
+	first, ok := hitchatEvent(msg, created)
+	retry, valid := hitchatEvent(msg, expiry.Add(-time.Second))
+	if !ok || !valid || first.GetID() != retry.GetID() || first.Kind != 1 || int64(first.CreatedAt) != created.Unix() {
+		t.Fatal("expected a stable kind-1 event on retry")
+	}
+	if first.Tags.GetFirst([]string{"t"}).Value() != "trustroots-circle-hitchhikers" ||
+		first.Tags.GetFirst([]string{"expiration"}).Value() != strconv.FormatInt(expiry.Unix(), 10) {
+		t.Fatal("incorrect topic or source deadline")
+	}
+	if _, ok := hitchatEvent(msg, expiry); ok {
+		t.Fatal("expired source message was accepted")
 	}
 }

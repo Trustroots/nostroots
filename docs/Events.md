@@ -249,3 +249,19 @@ Circle suggestions use event title, category and organizer tags. A venue whose p
 The map and chat can ask a member’s signer to approve an event through encrypted kind 24133 messages. This keeps the member’s private key in their signer. The pairing relay carries signing requests and responses. The existing map or chat audience still determines where the signed event is published.
 
 The signer must be online and reachable through a shared relay. A QR code and its text link carry the same one-time pairing secret. A signer can also supply a bunker link with its own relay. The homepage requests the account public key after pairing because the signer's transport key can differ from the member's identity. [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md)
+
+## Hitchat messages on the members relay
+
+The optional Hitchat bridge signs kind `1` notes with its own
+Trustroots-linked identity. The `t` tag is `trustroots-circle-hitchhikers`.
+A Matrix permalink identifies the source event, and a NIP-40 `expiration`
+tag requests expiry 28 days after the original Matrix timestamp. Using the
+members relay makes these notes readable to authenticated Trustroots members.
+The room's participants should know about this audience. NIP-40 permits delayed
+deletion and readers can retain copies. [NIP-40](https://github.com/nostr-protocol/nips/blob/master/40.md)
+
+To send a Hitchhikers message to the Matrix/Signal room, the author signs the
+usual topic and the label `["l","#hitchat:hitchhiking.org","org.trustroots:bridge-to"]`
+under `["L","org.trustroots:bridge-to"]`. The homepage asks separately for each
+message. A circle topic alone keeps the message within the members chat. The
+return bridge verifies the signature and destination before posting to Matrix.

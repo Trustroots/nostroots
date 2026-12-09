@@ -86,3 +86,22 @@ external sources to Nostr when configured with a valid signing key.
 - **WHEN** the sidecar starts
 - **THEN** polling for the missing source MAY be disabled while other configured
   sources continue.
+
+### Requirement: Optional Hitchat bridge
+
+The Hitchat ingestor MUST start from the current room position on first use
+and persist its progress across restarts.
+
+#### Scenario: New Hitchat text message
+
+- **WHEN** the bridge reads a new text message from `#hitchat:hitchhiking.org`
+- **THEN** it MUST publish a bridge-signed kind 1 event to the members relay with topic `trustroots-circle-hitchhikers` and the original message time
+- **AND** retries MUST preserve the event ID and expiration at 28 days after that time
+- **AND** the bridge MUST skip already expired messages.
+
+#### Scenario: Explicit return delivery
+
+- **WHEN** a signed kind 1 Hitchhikers message addresses `#hitchat:hitchhiking.org` in the `org.trustroots:bridge-to` label namespace
+- **THEN** a configured writer MUST deliver its unexpired text to the Matrix room using the Nostr ID as the transaction ID
+- **AND** the bridge MUST skip ordinary circle messages, its own Nostr notes, and its own Matrix deliveries across retries and restarts.
+- **AND** when the author can be verified, the plain-text message MUST begin with `trustroots.org/profile/<username>` on its own line so the attribution travels to Signal. Matrix rich text MUST link that label to the HTTPS profile.

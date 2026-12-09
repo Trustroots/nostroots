@@ -23,6 +23,16 @@ func main() {
 		log.Fatal(err)
 	}
 
+	if len(os.Args) > 1 {
+		if len(os.Args) != 2 || os.Args[1] != "hitchat" {
+			log.Fatal("usage: nostr-ingestor [hitchat]")
+		}
+		cfg.Hitchat = true
+		if cfg.MatrixAccessToken == "" {
+			log.Fatal("Hitchat requires MATRIX_ACCESS_TOKEN")
+		}
+	}
+
 	svc, err := bridge.NewService(cfg)
 	if err != nil {
 		log.Fatal(err)
@@ -31,7 +41,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	log.Printf("nostr-ingestor starting: github=%s/%s@%s matrix=%s targetRelay=%s", bridge.GithubRepoOwner, bridge.GithubRepoName, bridge.GithubBranch, bridge.MatrixRoomAlias, cfg.TargetRelayURL)
+	log.Printf("nostr-ingestor starting: hitchat=%t targetRelay=%s", cfg.Hitchat, cfg.TargetRelayURL)
 	if err := svc.Run(ctx); err != nil {
 		log.Fatal(err)
 	}

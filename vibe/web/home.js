@@ -490,6 +490,7 @@ function selectChatRoom(slug, circle = rooms.get(slug).circle) {
   if (selectedRoom === room && activeRoom) return;
   resetChat();
   selectedRoom = room;
+  $('hitchat-destination').hidden = room !== rooms.get('hitchhikers');
   for (const item of $('chat-rooms').elements) item.setAttribute('aria-pressed', String(item === button));
   $('room-name').textContent = button.textContent;
   $('room-page').href = room.url;
@@ -698,6 +699,8 @@ chatForm.onsubmit = async (event) => {
   const room = activeRoom;
   const button = chatForm.querySelector('button');
   if (!room || button.disabled) return;
+  const sendToHitchat = room === rooms.get('hitchhikers') && chatForm.elements.hitchat.checked;
+  chatForm.elements.hitchat.disabled = true;
   chatForm.elements.content.disabled = true;
   button.disabled = true;
   $('chat-rooms').disabled = true;
@@ -706,10 +709,13 @@ chatForm.onsubmit = async (event) => {
     const identity = await getIdentity();
     if (room !== activeRoom) throw new Error('Open the conversation again with this account.');
     const relay = await connectMembers(identity);
-    const draftKey = JSON.stringify([identity.key, room.topic, content]);
+    const draftKey = JSON.stringify([identity.key, room.topic, content, sendToHitchat]);
     if (pendingChat?.draftKey !== draftKey || expired(pendingChat.event)) {
       const createdAt = now();
       const tags = [['t', room.topic], ['expiration', String(createdAt + chatLifetimeSeconds)]];
+      if (sendToHitchat) {
+        tags.push(['L', 'org.trustroots:bridge-to'], ['l', '#hitchat:hitchhiking.org', 'org.trustroots:bridge-to']);
+      }
       pendingChat = {
         draftKey,
         event: await identity.sign({ kind: 1, created_at: createdAt, tags, content }),
@@ -723,6 +729,7 @@ chatForm.onsubmit = async (event) => {
     $('chat-status').textContent = error.message;
   } finally {
     chatForm.elements.content.disabled = false;
+    chatForm.elements.hitchat.disabled = false;
     button.disabled = false;
     $('chat-rooms').disabled = false;
   }

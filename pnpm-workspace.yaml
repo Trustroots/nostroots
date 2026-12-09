@@ -24,33 +24,38 @@ overrides:
   'baseline-browser-mapping@<2.11.0': 2.11.0
   'browserslist@>=4.0.0 <4.28.7': 4.28.7
   'compression@<1.8.2': 1.8.2
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
   'decode-uri-component@<0.5.1': 0.5.1
   'image-size@<2.0.3': 2.0.4
   'nanoid@>=3.0.0 <3.3.18': 3.3.18
   'nanoid@>=5.0.0 <5.1.16': 5.1.16
-  'node-forge@<1.4.3': 1.4.3
+  'node-forge@<1.4.4': 1.4.4
   'postcss-selector-parser@<7.1.6': 7.1.6
   'source-map-js@<1.2.2': 1.2.2
   'zod@<4.6.6': 4.6.6
   'flatted@<3.4.2': 3.4.2
   'form-data@>=4.0.0 <4.0.6': 4.0.6
-  'glob@>=9.0.0 <14.0.2': 14.0.4
+  'glob@<14.0.6': 14.0.6
   'immutable@>=4.0.0 <4.3.9': 4.3.9
   'js-yaml@<4.0.0': 3.15.2
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
   'lodash@>=4.0.0 <4.18.0': 4.18.0
   'minimatch@<3.1.4': 3.1.4
-  'minimatch@>=7.0.0 <11.0.1': 11.0.5
+  'minimatch@>=7.0.0 <11.0.8': 11.0.8
   'postcss@<8.5.23': 8.5.23
   'shell-quote@<1.11.0': 1.11.0
+  'terser@>=5.0.0 <5.51.3': 5.51.3
   'tmp@<0.2.7': 0.2.7
 
   # xcode 3 declares uuid ^7 even though it only consumes the stable v4 API.
   # Keep this parent-scoped until Expo no longer resolves xcode 3.
   'xcode>uuid': 11.1.1
-  'ws@>=7.0.0 <7.5.11': 7.5.11
-  'ws@>=8.0.0 <8.21.0': 8.21.0
+  'ws@>=7.0.0 <7.5.14': 7.5.14
+  'ws@>=8.0.0 <8.23.0': 8.23.0
   'yaml@>=2.0.0 <2.8.3': 2.8.3
+
+  # Babel's Istanbul plugin still asks for test-exclude 6, which needs glob 7.
+  'babel-plugin-istanbul>test-exclude@6': 8.0.0
 
 # Expo/React Native tooling needs a flat node_modules. This used to be
 # `node-linker=hoisted` in .npmrc, which pnpm 12 no longer reads.
@@ -61,6 +66,9 @@ patchedDependencies:
   # The patched 0.5.1 decoder algorithm is unchanged.
   decode-uri-component@0.5.1: pnpm-patches/decode-uri-component@0.5.1.patch
   deepmerge@4.3.1: pnpm-patches/deepmerge@4.3.1.patch
+  # Jest 29 expects a default export from older glob releases.
+  '@jest/reporters@29.7.0': pnpm-patches/jest-reporters@29.7.0.patch
+  jest-runtime@29.7.0: pnpm-patches/jest-runtime@29.7.0.patch
   metro@0.84.4: pnpm-patches/metro@0.84.4.patch
   react-native-css-interop@0.2.4: patches/react-native-css-interop@0.2.4.patch
 

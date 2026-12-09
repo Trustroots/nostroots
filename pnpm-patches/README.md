@@ -15,3 +15,7 @@ Skip the `__proto__` key when copying either input into the result. Remove the p
 ## Metro 0.84.4
 
 Pass file bytes to the asset size reader because `image-size` 2 no longer accepts paths through its main export. Remove the patch when Metro handles assets with `image-size` 2, and verify with `pnpm test:dependencies`.
+
+## Jest reporters and runtime 29.7.0
+
+Use the named `globSync` export for coverage threshold patterns and missing-module suggestions. These callers previously used the default export from glob 7. Remove the patches when both Jest packages support modern glob.

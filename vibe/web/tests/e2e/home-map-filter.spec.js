@@ -7,6 +7,8 @@ import { resolve, dirname } from 'node:path';
 const require = createRequire(import.meta.url);
 const nostrBundle = resolve(dirname(require.resolve('nostr-tools')), '../nostr.bundle.js');
 
+test.use({ timezoneId: 'America/Los_Angeles' });
+
 const relays = ['wss://relay.trustroots.org', 'wss://relay.nomadwiki.org'];
 
 function mapEvent(secret, content, createdAt, circle, d = crypto.randomUUID()) {
@@ -118,7 +120,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   await page.addInitScript({ content: readFileSync(nostrBundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
   await page.route('**/lib/nostr.bundle.js', route => route.abort());
   const calendar = JSON.parse(readFileSync(new URL('../fixtures/squatbridge-calendar.json', import.meta.url), 'utf8'));
-  await page.clock.setFixedTime(new Date(Number(calendar.tags.find(([name]) => name === 'start')[1]) * 1000));
+  await page.clock.setFixedTime(new Date('2026-12-15T01:00:00Z'));
   const calendarRequests = new Set();
   const connectedRelays = new Set();
   await page.routeWebSocket(/^wss:/, (ws) => {
@@ -155,6 +157,15 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
     ]),
   );
   expect(await markerTexts()).toHaveLength(10);
+  expect(await page.evaluate(() => Object.fromEntries([
+    ['river-travels', 'hosting'],
+    ['Coffee together?', 'meeting'],
+    ['Squatbridge kitchen', 'events'],
+    ['Example Workshop', 'locations'],
+  ].map(([text, category]) => [
+    category,
+    window.__mapMarkers.find(marker => marker.popup?.textContent.includes(text))?.options.fillColor,
+  ])))).toEqual({ hosting: '#58ba58', meeting: '#11b4da', events: '#1565c0', locations: '#12b591' });
   const venue = (await markerTexts()).find(text => text.includes('Squatbridge kitchen'));
   expect(venue).toContain('ABC Community  Bike Repair');
   expect(await page.evaluate(() => window.__wheelZoom)).toBe(true);
@@ -195,17 +206,24 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
   expect((await markerTexts())[0]).toContain('ABC Community  Bike Repair');
   await expect(page.locator('#map-dates')).toBeVisible();
 
-  const start = Number(calendar.tags.find(([name]) => name === 'start')[1]);
-  const startDay = new Date(start * 1000).toISOString().slice(0, 10);
-  const previousDay = new Date((start - 86400) * 1000).toISOString().slice(0, 10);
-  await page.getByLabel('To (UTC)').fill(previousDay);
+  const from = page.getByLabel('From', { exact: true });
+  const to = page.getByLabel('To', { exact: true });
+  await expect(from).toHaveValue('14 12 2026');
+  await expect(to).toHaveValue('11 01 2027');
+  await expect(page.getByRole('button', { name: 'Clear dates' })).toHaveCount(0);
+
+  await to.fill('14 12 2026');
+  await to.blur();
   await expect(page.locator('#map-status')).toHaveText('0 mapped events.');
-  await page.getByLabel('From (UTC)').fill(startDay);
-  await page.getByLabel('To (UTC)').fill(startDay);
+  await to.fill('15 12 2026');
+  await to.blur();
+  await from.fill('15 12 2026');
+  await from.blur();
   await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
-  await page.getByRole('button', { name: 'Clear dates' }).click();
-  await expect(page.getByLabel('From (UTC)')).toHaveValue('');
-  await expect(page.getByLabel('To (UTC)')).toHaveValue('');
+  await from.fill('31 02 2027');
+  await from.blur();
+  await expect(from).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#map-status')).toHaveText('1 mapped event.');
 
   await page.locator('#map-filter').selectOption('squatters');
   await expect(page.locator('#map-status')).toHaveText('0 mapped events.');

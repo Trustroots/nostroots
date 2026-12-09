@@ -24,6 +24,14 @@ const chatForm = $('chat-form');
 const mapDates = $('map-dates');
 const dateFrom = $('map-date-from');
 const dateTo = $('map-date-to');
+const dateError = $('map-date-error');
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+const lastDefaultDay = addLocalDays(today, 28);
+dateFrom.value = formatMapDate(today);
+dateTo.value = formatMapDate(lastDefaultDay);
+let rangeStart = +today;
+let rangeEnd = +addLocalDays(lastDefaultDay, 1);
 const seen = new Map();
 let pendingNote, pendingChat;
 const inspector = $('event-inspector');
@@ -110,7 +118,43 @@ for (const slug of [...(window.SQUATBRIDGE_CIRCLES?.slugs || [])].sort()) addCir
 
 const squatbridgePublisher = '2bc711adfff0117a1bc3c234c1681d5bdabcb9582b06a664b555c4912cfbcb36';
 const calendarKinds = [31922, 31923];
-const dayMillis = 86_400_000;
+// Trustroots search colors for offers, meetings, notes and unclassified pins,
+// plus the Trustroots Hackers circle map color for hackerspaces.
+const markerColors = {
+  hosting: '#58ba58',
+  meeting: '#11b4da',
+  events: '#1565c0',
+  locations: '#12b591',
+  profiles: '#ccc',
+};
+
+function addLocalDays(date, days) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  result.setHours(0, 0, 0, 0);
+  return result;
+}
+
+function formatMapDate(date) {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = String(date.getFullYear()).padStart(4, '0');
+  return `${day} ${month} ${year}`;
+}
+
+function localDateMillis(year, month, day) {
+  if (year < 1) return NaN;
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return NaN;
+  return date.getTime();
+}
+
+function mapDateMillis(value) {
+  const match = /^(\d{2}) (\d{2}) (\d{4})$/.exec(value);
+  return match ? localDateMillis(Number(match[3]), Number(match[2]), Number(match[1])) : NaN;
+}
 
 function calendarMillis(event, name) {
   const value = tag(event, name);
@@ -119,8 +163,8 @@ function calendarMillis(event, name) {
     return new Date(time).getTime();
   }
   if (event.kind === 31922 && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const time = Date.parse(value);
-    if (Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value) return time;
+    const [year, month, day] = value.split('-').map(Number);
+    return localDateMillis(year, month, day);
   }
   return NaN;
 }
@@ -217,9 +261,6 @@ function renderPins() {
       latest.set(address, event);
   }
   const view = document.querySelector('[name="map-view"]:checked').value;
-  const from = dateFrom.value ? dateFrom.valueAsNumber : -Infinity;
-  const to = dateTo.value ? dateTo.valueAsNumber + dayMillis : Infinity;
-  const filteringDates = Boolean(dateFrom.value || dateTo.value);
   const selectedCircle = $('map-filter').value;
   const placements = [];
   const plotted = new Set();
@@ -252,15 +293,15 @@ function renderPins() {
     const coordinates = location?.coordinates || position(event);
     if (!coordinates) continue;
     const start = view === 'events' ? calendarMillis(event, 'start') : NaN;
-    placements.push({ event, personalCategory, profileKey, location, circles, coordinates, start });
+    placements.push({ event, category, personalCategory, profileKey, location, circles, coordinates, start });
   }
   const hasDates = placements.some(({ start }) => Number.isFinite(start));
   mapDates.hidden = !hasDates;
-  for (const { event, personalCategory, profileKey, location, circles, coordinates, start } of placements) {
-    if (hasDates && filteringDates) {
+  for (const { event, category, personalCategory, profileKey, location, circles, coordinates, start } of placements) {
+    if (hasDates) {
       const end = calendarMillis(event, 'end');
-      const endsBeforeRange = end > start ? end <= from : start < from;
-      if (!Number.isFinite(start) || endsBeforeRange || start >= to || from >= to) continue;
+      const endsBeforeRange = end > start ? end <= rangeStart : start < rangeStart;
+      if (!Number.isFinite(start) || endsBeforeRange || start >= rangeEnd) continue;
     }
     if (profileKey && plotted.has(profileKey)) continue;
     if (profileKey) plotted.add(profileKey);
@@ -322,9 +363,10 @@ function renderPins() {
     }
     window.L.circleMarker(coordinates, {
       radius: 6,
-      color: '#005541',
-      fillColor: '#12b591',
-      fillOpacity: 0.85,
+      color: '#fff',
+      weight: 1.5,
+      fillColor: markerColors[category],
+      fillOpacity: 0.95,
     })
       .bindPopup(markerContent, { maxHeight: 240 })
       .addTo(pins);
@@ -416,10 +458,25 @@ if (window.L) {
     pickedPin = window.L.circleMarker(latlng, { color: '#ae531b', radius: 8 }).addTo(map);
   });
 }
-mapDates.onchange = renderPins;
-$('clear-map-dates').onclick = () => {
-  dateFrom.value = '';
-  dateTo.value = '';
+mapDates.onchange = () => {
+  const from = mapDateMillis(dateFrom.value);
+  const to = mapDateMillis(dateTo.value);
+  const invalidFrom = !Number.isFinite(from);
+  const invalidTo = !Number.isFinite(to);
+  const reversed = from > to;
+  dateFrom.setAttribute('aria-invalid', String(invalidFrom));
+  dateTo.setAttribute('aria-invalid', String(invalidTo || reversed));
+  if (invalidFrom || invalidTo) {
+    dateError.textContent = 'Enter dates in dd mm yyyy format.';
+    return;
+  }
+  if (reversed) {
+    dateError.textContent = 'The To date must be on or after the From date.';
+    return;
+  }
+  dateError.textContent = '';
+  rangeStart = from;
+  rangeEnd = +addLocalDays(to, 1);
   renderPins();
 };
 document.querySelector('.map-views').onchange = () => {

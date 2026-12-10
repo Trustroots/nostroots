@@ -5,7 +5,7 @@ import { encodeGeohash } from '../../food/food-event.js';
 
 const API = 'https://radar.squat.net/api/1.2/';
 const FIELDS =
-  'uuid,title,url,body,date_time,category,topic,tag,event_status,status,offline,offline:address,offline:map,offline:squat,offline:timezone';
+  'uuid,title,url,body,image:file:url,date_time,category,topic,tag,event_status,status,offline,offline:address,offline:map,offline:squat,offline:timezone';
 const DAY = 86400;
 
 async function readJson(url, { optional = false } = {}) {
@@ -152,6 +152,8 @@ export function mapListing(nid, row, venues, now) {
     ['title', row.title],
     ['r', row.url || 'https://radar.squat.net/en/node/' + nid],
   ];
+  const image = row.image?.file?.url;
+  if (typeof image === 'string' && URL.parse(image)?.protocol === 'https:') tags.push(['image', image]);
   for (const venue of venues) {
     if (venue.title) tags.push(['location', venue.title]);
     const point = coordinates(venue);

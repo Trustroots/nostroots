@@ -91,6 +91,11 @@ Nostroots.
 
 The automated bridge MUST sign public Radar occurrences as NIP-52 calendar events under its dedicated identity. All writes MUST target only the public Trustroots and Nomadwiki relays. Each published venue coordinate MUST be represented as a geohash and decimal latitude,longitude, without Plus Code labels.
 
+#### Scenario: Calendar cover images follow the Radar listing
+
+- **WHEN** the bulk Radar event feed supplies an HTTPS cover image URL
+- **THEN** Squatbridge MUST include that URL in the NIP-52 `image` tag.
+
 #### Scenario: Circle assignment follows source evidence
 
 - **WHEN** a bike workshop takes place at a venue Radar marks as a current squat

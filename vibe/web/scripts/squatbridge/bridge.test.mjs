@@ -55,6 +55,26 @@ test('maps geohash, latitude/longitude, time and exclusive UTC day coverage', ()
   assert.equal(mapListing('123', listing, [], Date.parse(date.time_end) / 1000).entries.length, 0);
 });
 
+test('imports Radar cover images from the same feed for timed and all-day events', async () => {
+  const url = 'https://radar.squat.net/sites/default/files/flyer.jpg';
+  const image = { file: { url } };
+  const rows = [
+    { ...listing, uuid: 'timed', image },
+    { ...listing, uuid: 'all-day', image, date_time: [{ time_start: '2027-01-15' }] },
+    { ...listing, uuid: 'no-image', image: [] },
+    { ...listing, uuid: 'invalid-image', image: { file: { url: 'javascript:alert(1)' } } },
+  ];
+  const pages = radarPages(async (request) => {
+    assert.ok(request.searchParams.get('fields').split(',').includes('image:file:url'));
+    return { count: rows.length, result: Object.fromEntries(rows.map((row) => [row.uuid, row])) };
+  });
+  const result = await scan({ pages, now: 0, report: () => {} });
+  assert.deepEqual(
+    [...result.entries.values()].map(({ draft }) => [draft.kind, values(draft, 'image')]),
+    [[31923, [url]], [31922, [url]], [31923, []], [31923, []]],
+  );
+});
+
 test('gets missing public coordinates and status from the linked venue once', async () => {
   let calls = 0;
   const resolve = venueResolver(async (url) => {

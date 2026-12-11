@@ -6,13 +6,14 @@
     "app:android": "pnpm --filter nr-app android",
     "app:ios": "pnpm --filter nr-app ios",
     "app:start": "pnpm --filter nr-app start",
-    "test": "pnpm test:app && pnpm test:common",
+    "test": "pnpm test:app && pnpm test:common && pnpm test:daemon",
     "test:watch": "pnpm --filter nr-app test:watch",
     "test:app": "pnpm --filter nr-app test",
     "test:app:ci": "pnpm --filter nr-app test:ci",
     "test:app:coverage": "pnpm --filter nr-app test:coverage",
     "typecheck:app": "pnpm --filter nr-app typecheck",
     "test:dependencies": "node --test development-utils/tests/security-dependencies.test.cjs",
-    "test:common": "cd nr-common && deno task test"
+    "test:common": "cd nr-common && deno task test",
+    "test:daemon": "cd nr-notification-daemon && deno task test"
   }
 }

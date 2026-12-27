@@ -1,0 +1,4 @@
+# The homepage checks these files against their upstream integrity hashes.
+leaflet-*/leaflet.css -text whitespace=cr-at-eol
+leaflet-*/leaflet.js -text
+nostr-tools-*/nostr.bundle.js -text

@@ -1,20 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { readFileSync } from 'node:fs';
-import { build } from 'vite';
-import { createRequire } from 'node:module';
-import { join, dirname } from 'node:path';
 import { finalizeEvent, generateSecretKey, getPublicKey, nip44, verifyEvent } from 'nostr-tools';
-
-const require = createRequire(import.meta.url);
-const lib = join(dirname(require.resolve('nostr-tools')), '..');
-let nip46;
-test.beforeAll(async () => {
-  const built = await build({
-    configFile: false, logLevel: 'silent',
-    build: { write: false, lib: { entry: join(lib, 'esm/nip46.js'), formats: ['es'], fileName: 'nip46' } },
-  });
-  nip46 = built[0].output[0].code;
-});
 
 for (const flow of ['QR and app link', 'bunker link']) {
   test('connects and signs with a separate account key via ' + flow, async ({ page }) => {
@@ -22,11 +7,8 @@ for (const flow of ['QR and app link', 'bunker link']) {
     const account = generateSecretKey();
     const publicKey = getPublicKey(account);
     let sendResponse;
-    await page.route('**/lib/nostr.bundle.js', route => route.abort());
-    await page.route('**/nip46/+esm', route => route.fulfill({
-      body: nip46, contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' },
-    }));
-    await page.route('https://unpkg.com/**', route => route.abort());
+    await page.route('https://tile.openstreetmap.org/**', route => route.abort());
+    await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
     await page.routeWebSocket(/^wss:/, ws => {
       if (new URL(ws.url()).origin !== 'wss://relay.primal.net') return;
       const subscriptions = new Map();
@@ -64,7 +46,6 @@ for (const flow of ['QR and app link', 'bunker link']) {
       });
     });
     await page.goto('/');
-    await page.addScriptTag({ content: readFileSync(join(lib, 'nostr.bundle.js'), 'utf8') });
     await page.locator('#nostr-key-status').click();
     const panel = page.locator('#remote-signer');
     if (flow === 'QR and app link') {

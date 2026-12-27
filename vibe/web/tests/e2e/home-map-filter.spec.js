@@ -1,11 +1,6 @@
 import { test, expect } from './fixtures.js';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { resolve, dirname } from 'node:path';
-
-const require = createRequire(import.meta.url);
-const nostrBundle = resolve(dirname(require.resolve('nostr-tools')), '../nostr.bundle.js');
 
 test.use({ timezoneId: 'America/Los_Angeles' });
 
@@ -118,9 +113,7 @@ test('home map filters circles, shows Squatbridge and untagged notes, and dedupl
       },
     };
   });
-  await page.route('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', (route) => route.abort());
-  await page.addInitScript({ content: readFileSync(nostrBundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
-  await page.route('**/lib/nostr.bundle.js', route => route.abort());
+  await page.route('**/vendor/leaflet-*/leaflet.js', route => route.abort());
   const calendar = JSON.parse(readFileSync(new URL('../fixtures/squatbridge-calendar.json', import.meta.url), 'utf8'));
   await page.clock.setFixedTime(new Date('2026-12-15T01:00:00Z'));
   const calendarRequests = new Set();

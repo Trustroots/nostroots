@@ -70,7 +70,9 @@ Nostroots Web is shipped as **two source files**:
 
 The root [`index.js`](index.js) re-exports Nostroots Web helpers for test/backward compatibility.
 
-Third-party assets (`maplibre-gl`, `leaflet`, `nostr-tools`, `bip39`, `dompurify`) stay on their respective CDNs. Fonts are self-hosted in [`fonts/`](fonts/) under the SIL Open Font License; pages do not contact Google Fonts. There is no build step: serve the folder from any static host.
+The homepage serves its [directory icons](app-icons/), Leaflet and nostr-tools from this site. It loads the NIP-46 module only when someone connects a remote signer. The map still requests tiles directly from OpenStreetMap. Analytics and relay connections are unchanged. Other pages can still use CDNs. Fonts are self-hosted in [`fonts/`](fonts/) under the SIL Open Font License. Serve the folder as-is from any static host.
+
+When updating the homepage libraries, copy Leaflet's `dist/leaflet.js`, `dist/leaflet.css` and `dist/images/`, and nostr-tools' `lib/nostr.bundle.js` into their versioned directories under `vendor/`. Keep the upstream bytes intact, update the integrity hashes in [`index.html`](index.html) and refresh the license notices. See the [NIP-46 update instructions](vendor/nostr-tools-2.25.2/README.md) for the separate signer module.
 
 When iterating locally, run `./dev.sh` and open the printed URL. Refresh after editing — there is no bundler cache.
 

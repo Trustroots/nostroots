@@ -105,6 +105,24 @@ function trustrootsKind0Event(nip05) {
 }
 
 test.describe('Nostroots Web hub', () => {
+  test('loads directory icons and map libraries from the homepage origin', async ({ page }) => {
+    await page.route('https://tile.openstreetmap.org/**', route => route.abort());
+    await page.goto('/');
+    await expect(page.locator('#event-map.leaflet-container')).toBeVisible();
+    expect(await page.evaluate(() => typeof window.NostrTools?.verifyEvent)).toBe('function');
+    const assets = page.locator('script[src]:not([data-nr-vibe-umami]), link[rel="stylesheet"], #directory img');
+    const external = await assets.evaluateAll(
+      nodes => nodes.map(node => node.src || node.href).filter(url => new URL(url).origin !== location.origin),
+    );
+    expect(external).toEqual([]);
+    const icons = page.locator('#directory img');
+    await expect(icons).toHaveCount(8);
+    for (const icon of await icons.all()) {
+      await icon.scrollIntoViewIfNeeded();
+      await icon.evaluate(img => img.decode());
+    }
+  });
+
   test('shows map, chat and all grouped directory links on first load', async ({ page, isMobile }) => {
     await page.goto('/');
     const chat = await page.locator('.chat-column').boundingBox();

@@ -30,7 +30,8 @@ overrides:
   'nanoid@>=3.0.0 <3.3.18': 3.3.18
   'nanoid@>=5.0.0 <5.1.16': 5.1.16
   'node-forge@<1.4.4': 1.4.4
-  'postcss-selector-parser@<7.1.6': 7.1.6
+  'parse5@>=7.0.0 <8.1.1': 8.1.1
+  'postcss-selector-parser@<7.1.8': 7.1.8
   'source-map-js@<1.2.2': 1.2.2
   'zod@<4.6.6': 4.6.6
   'flatted@<3.4.2': 3.4.2
@@ -41,8 +42,10 @@ overrides:
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
   'lodash@>=4.0.0 <4.18.0': 4.18.0
   'minimatch@<3.1.4': 3.1.4
-  'minimatch@>=7.0.0 <11.0.8': 11.0.8
+  'minimatch@>=7.0.0 <11.0.10': 11.0.10
   'postcss@<8.5.23': 8.5.23
+  'semver@>=6.0.0 <6.3.2': 6.3.2
+  'semver@>=7.0.0 <7.8.6': 7.8.6
   'shell-quote@<1.11.0': 1.11.0
   'terser@>=5.0.0 <5.51.3': 5.51.3
   'tmp@<0.2.7': 0.2.7
@@ -56,6 +59,9 @@ overrides:
 
   # Babel's Istanbul plugin still asks for test-exclude 6, which needs glob 7.
   'babel-plugin-istanbul>test-exclude@6': 8.0.0
+
+  # css-select 7 brings in the patched css-what and domutils releases.
+  'react-native-svg>css-select@5': 7.0.0
 
 # Expo/React Native tooling needs a flat node_modules. This used to be
 # `node-linker=hoisted` in .npmrc, which pnpm 12 no longer reads.

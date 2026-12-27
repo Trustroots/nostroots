@@ -62,3 +62,26 @@ test('Tailwind processes variants with postcss-selector-parser 7', async () => {
   assert.match(result.css, /display: flex/);
   assert.match(result.css, /text-decoration-line: underline/);
 });
+
+test('jsdom can parse and serialize fragments with the upgraded parse5', () => {
+  const { JSDOM } = require('jsdom');
+  const { window } = new JSDOM('<main></main>');
+  try {
+    const main = window.document.querySelector('main');
+    main.innerHTML = '<p>Lisbon &amp; Porto</p>';
+    assert.equal(main.textContent, 'Lisbon & Porto');
+    assert.equal(main.innerHTML, '<p>Lisbon &amp; Porto</p>');
+  } finally {
+    window.close();
+  }
+});
+
+test('css-select keeps the default export and XML matching used by react-native-svg', () => {
+  const { default: select } = require('css-select');
+  const { Element } = require('domhandler');
+  const route = new Element('path', { class: 'route' });
+  const svg = new Element('svg', {}, [route]);
+  route.parent = svg;
+  assert.deepEqual(select('svg > path.route', svg, { xmlMode: true }), [route]);
+  assert.deepEqual(select('Path.route', svg, { xmlMode: true }), []);
+});

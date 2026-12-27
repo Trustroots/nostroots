@@ -66,7 +66,7 @@ async function connect(input) {
   try {
     const tools = window.NostrTools;
     const { BunkerSigner, createNostrConnectURI, parseBunkerInput } =
-      await import('https://cdn.jsdelivr.net/npm/nostr-tools@2.25.2/nip46/+esm');
+      await import('./vendor/nostr-tools-2.25.2/nip46.js');
     if (session !== attempt) return;
     const secretKey = tools.generateSecretKey();
     attempt.pool = new tools.SimplePool();

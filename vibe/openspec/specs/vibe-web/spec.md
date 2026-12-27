@@ -437,6 +437,13 @@ The homepage MUST open directly on its map, conversations and app directory.
 The map MUST refresh recent events automatically and show a compact linked OpenStreetMap credit.
 Community app entries SHOULD have decorative icons alongside their names.
 
+#### Scenario: Self-hosted homepage assets
+
+- **WHEN** a visitor opens the homepage, scrolls through the directory or connects a remote signer
+- **THEN** the directory icons, Leaflet assets and Nostr libraries MUST load from the site's own origin.
+- **AND** directory links MUST still open their original destinations.
+- **AND** the map MAY request tiles directly from OpenStreetMap.
+
 #### Scenario: A traveler opens a member profile
 
 - **WHEN** a map profile or chat author has a Trustroots username in the event or associated profile

@@ -1,11 +1,6 @@
 import { test, expect } from './fixtures.js';
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { resolve, dirname } from 'node:path';
 
-const require = createRequire(import.meta.url);
-const bundle = resolve(dirname(require.resolve('nostr-tools')), '../nostr.bundle.js');
 const members = 'wss://nip42.trustroots.org';
 const open = ['wss://relay.trustroots.org', 'wss://relay.nomadwiki.org'];
 
@@ -25,9 +20,7 @@ test('signs map notes for the selected audience and authenticates chat directly 
   await page.route('https://www.trustroots.org/.well-known/nostr.json?name=_', route =>
     serviceKeyAvailable ? route.fulfill({ json: { names: { _: getPublicKey(serviceSecret) } } }) : route.abort());
 
-  await page.addInitScript({ content: readFileSync(bundle, 'utf8') + '\nwindow.NostrTools = NostrTools;' });
-  await page.route('**/lib/nostr.bundle.js', route => route.abort());
-  await page.route('https://unpkg.com/**', (route) => route.abort());
+  await page.route('https://tile.openstreetmap.org/**', route => route.abort());
   await page.exposeFunction('testSign', (template) => finalizeEvent(template, secret));
   await page.addInitScript((key) => {
     window.nostr = {

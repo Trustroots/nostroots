@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Bookstr">
+  <rect width="512" height="512" rx="112" fill="#2F5D50"/>
+  <path fill="#FFFAF2" d="M78 112c59-25 118-19 178 18 60-37 119-43 178-18l-92 143h76L237 454l17-151H93l91-143H78V112Z"/>
+  <path fill="#C74B32" d="M256 130c-30-20-61-31-92-34v46c32 3 63 15 92 36 29-21 60-33 92-36V96c-31 3-62 14-92 34Z"/>
+  <path fill="none" stroke="#2F5D50" stroke-linecap="round" stroke-width="14" d="M256 132v61"/>
+</svg>
